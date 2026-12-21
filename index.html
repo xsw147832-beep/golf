@@ -26,14 +26,15 @@ h2{font-size:15px;margin:0 0 10px;color:var(--mute);font-weight:600;letter-spaci
 <style>
 header{padding:16px 16px 0;max-width:640px;margin:auto}
 header h1{margin:0;font-size:22px;color:var(--green)}
-nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 16px;max-width:640px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-nav button{padding:9px 0;font-size:15px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 16px;max-width:640px;margin:auto;display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+nav button{padding:9px 0;font-size:14px;white-space:nowrap}
+header .hrow{display:flex;align-items:center;gap:8px}#acct{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 10px;font-size:14px}
 nav button[aria-current=true]{background:var(--green);border-color:var(--green);color:var(--bg);font-weight:600}
 main{max-width:640px;margin:auto;padding:0 16px 60px}
 </style>
-<header><h1>⛳ 高爾夫對抓計分</h1><div class="mute" id="hsub">逐洞比淨桿 · 讓桿依難度指數分配</div></header>
+<header><div class="hrow"><h1 class="grow">⛳ 高爾夫對抓計分</h1><button id="acct" hidden>登入</button></div><div class="mute" id="hsub">逐洞比淨桿 · 讓桿依難度指數分配</div></header>
 <nav id="nav">
-<button data-tab="setup">設定</button><button data-tab="match">對抓</button><button data-tab="score">記分</button><button data-tab="result">結算</button>
+<button data-tab="setup">設定</button><button data-tab="match">對抓</button><button data-tab="score">記分</button><button data-tab="result">結算</button><button data-tab="hist">戰績</button><button data-tab="book">讓桿</button>
 </nav>
 <style>
 .pl{margin-bottom:8px}
@@ -70,6 +71,10 @@ td.cur,th.cur{background:var(--green2)}
 </style>
 <main id="app"></main>
 <style>
+#adlg{position:fixed;inset:0;z-index:21;background:rgba(0,0,0,.55);display:none;overflow:auto;padding:16px}
+#adlg.on{display:block}
+#adlg .box{background:var(--card);border-radius:14px;max-width:420px;margin:8vh auto 0;padding:16px}
+#adlg .btns{display:flex;gap:8px;margin-top:10px}#adlg .btns button{flex:1}
 #dlg{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:none;overflow:auto;padding:16px}
 #dlg.on{display:block}
 #dlg .box{background:var(--card);border-radius:14px;max-width:520px;margin:auto;padding:14px}
@@ -82,6 +87,7 @@ td.cur,th.cur{background:var(--green2)}
 <div class="mute" id="shareHint" style="margin-top:8px">長按圖片可以儲存或分享到 LINE。</div>
 <div class="btns"><button class="pri" id="btnSave" hidden>儲存／分享圖片</button><button id="btnClose">關閉</button></div>
 </div></div>
+<div id="adlg" role="dialog" aria-modal="true" aria-label="登入"><div class="box" id="authBox"></div></div>
 <script>
 const PARS=[4,4,3,5,4,4,3,4,5,4,4,3,5,4,4,3,4,5];
 const KEY='golf-zhua-v1';
@@ -235,7 +241,8 @@ function viewResult(){
   ms.forEach(({m,c})=>{tot[m.g]+=c.amt;tot[m.r]-=c.amt});
   ts.forEach(({m,c})=>{const k=m.mem.length,each=m.share?c.amt/k:c.amt;tot[m.solo]+=each*k;m.mem.forEach(x=>tot[x.id]-=each)});
   const r0=n=>Math.round(n);
-  return `<button class="pri" data-act="share" style="width:100%;margin-top:12px;padding:12px">分享成績圖片</button>
+  const sv=CL.user?`<button data-act="savernd" style="width:100%;margin-top:8px;padding:12px" ${CL.busy?'disabled':''}>${S.savedId?'更新這場的戰績':'存這場到戰績'}</button>`:CL.st==='ok'?`<button class="ghost" data-act="login" style="width:100%;margin-top:4px">登入後可以把這場存到歷史戰績</button>`:'';
+  return `<button class="pri" data-act="share" style="width:100%;margin-top:12px;padding:12px">分享成績圖片</button>${sv}${CL.msg&&S.tab==='result'?`<div class="mute" style="text-align:center;margin-top:6px">${esc(CL.msg)}</div>`:''}
   <div class="card"><h2>每人總結算</h2>${S.players.map(p=>`<div class="tot"><span>${esc(p.name)}</span><b class="num ${cls(r0(tot[p.id]))}">${money(r0(tot[p.id]))}</b></div>`).join('')}</div>
   ${ms.map(({m,c})=>{
     const lead=c.amt>0?m.g:c.amt<0?m.r:null,lose=c.amt>0?m.r:m.g;
@@ -305,11 +312,146 @@ $('btnSave').addEventListener('click',async()=>{
   catch(e){if(e&&e.code==='declined')return;$('shareHint').textContent=e&&e.code==='rate_limited'?'請稍等一下再按一次。':'這裡不能直接存檔，請長按上面的圖片儲存或分享到 LINE。'}
 });
 
+// ---- 雲端：登入、歷史戰績、讓桿紀錄（Firebase，只在 GitHub 等一般網址可用）----
+const CL={st:'loading',user:null,rounds:null,me:'',open:'',del:'',msg:'',busy:false,bookSent:''};
+const FERR={'auth/invalid-email':'email 格式不對','auth/missing-email':'請填 email','auth/missing-password':'請填密碼','auth/weak-password':'密碼至少要 6 個字','auth/email-already-in-use':'這個 email 已經註冊過，請直接登入','auth/invalid-credential':'email 或密碼錯誤','auth/wrong-password':'email 或密碼錯誤','auth/user-not-found':'email 或密碼錯誤','auth/too-many-requests':'嘗試太多次，請過幾分鐘再試','auth/operation-not-allowed':'Firebase 還沒啟用這種登入方式','auth/unauthorized-domain':'這個網址還沒加入 Firebase 的「已授權網域」','auth/network-request-failed':'網路連不上，請稍後再試','auth/popup-blocked':'登入視窗被擋住了','auth/configuration-not-found':'Firebase 的 Authentication 還沒啟用，請到 Firebase 主控台開啟「電子郵件／密碼」登入','auth/admin-restricted-operation':'Firebase 還沒啟用這種登入方式','permission-denied':'資料庫拒絕存取，請確認 Firestore 規則'};
+const ferr=e=>FERR[e?.code]||('發生錯誤：'+(e?.code||e?.message||e));
+const inLine=/\bLine\//i.test(navigator.userAgent);
+const ymd=d=>{d=d||new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+window.onCloudFail=()=>{CL.st='off';if(S)render();authView()};
+window.onAuth=async u=>{
+  CL.st='ok';CL.user=u;CL.rounds=null;CL.me='';CL.msg='';if(u)$('adlg').classList.remove('on');if(S)render();authView();
+  if(!u)return;
+  try{
+    const [rs,bk,pf]=await Promise.all([FBX.listRounds(u.uid),FBX.getMeta(u.uid,'book'),FBX.getMeta(u.uid,'profile')]);
+    if(CL.user!==u)return;
+    CL.rounds=rs;CL.me=pf?.me||'';
+    S.book=Object.assign({},S.book||{},bk?.book||{});CL.bookSent='';
+  }catch(e){CL.rounds=[];CL.msg=ferr(e)}
+  if(S)render();
+};
+// 讓桿記憶有變就同步上雲端（停 1.5 秒後才寫，避免一直寫）
+let bookT=null;
+function syncBook(){
+  if(!CL.user||!window.FBX)return;const j=JSON.stringify(S.book||{});if(j===CL.bookSent)return;
+  clearTimeout(bookT);bookT=setTimeout(()=>{const u=CL.user;if(!u)return;FBX.putMeta(u.uid,'book',{book:S.book||{}}).then(()=>CL.bookSent=j).catch(()=>{})},1500);
+}
+function roundData(){
+  const sm=summary(),pars=S.holes.map(h=>h.par);
+  return {ts:Date.now(),date:ymd(),course:S.course||'',pars,
+    players:S.players.map(p=>{const s=S.holes.map((_,i)=>sc(p.id,i));return {name:p.name,s,total:s.reduce((a,b)=>a+(b||0),0),done:s.every(v=>v!=null)}}),
+    tot:sm.tot.map(x=>({name:x.name,v:x.v})),lines:sm.lines.map(l=>({t:l.t,r:l.r,d:l.d}))};
+}
+async function saveRound(){
+  if(!CL.user||CL.busy)return;const any=S.players.some(p=>S.holes.some((_,i)=>sc(p.id,i)!=null));
+  if(!any){CL.msg='還沒有任何桿數';render();return}
+  CL.busy=true;CL.msg='儲存中…';render();
+  try{const id=S.savedId||(ymd()+'-'+uid()),d=roundData();if(S.savedTs)d.ts=S.savedTs;
+    await FBX.putRound(CL.user.uid,id,d);S.savedId=id;S.savedTs=d.ts;d.id=id;
+    CL.rounds=(CL.rounds||[]).filter(r=>r.id!==id).concat(d).sort((a,b)=>b.ts-a.ts);CL.msg='已存到歷史戰績 ✓'}
+  catch(e){CL.msg=ferr(e)}
+  CL.busy=false;render();
+}
+const fmtD=r=>{const d=new Date(r.ts);return r.date.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1/$2/$3')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+// 依名字統計：場數、平均桿（只算 18 洞打完的）、累計輸贏
+function statsByName(rs){const m={};
+  rs.forEach(r=>{r.players.forEach(p=>{const e=m[p.name]||(m[p.name]={n:0,sum:0,full:0,money:0});e.n++;if(p.done){e.full++;e.sum+=p.total}});
+    (r.tot||[]).forEach(t=>{if(m[t.name])m[t.name].money+=t.v})});
+  return Object.entries(m).sort((a,b)=>b[1].n-a[1].n);
+}
+// 建議讓桿：我跟對方都打完 18 洞的最近 5 場，平均總桿差（正 = 對方比我多桿）
+function suggest(me,rs){const o={};
+  rs.slice().sort((a,b)=>b.ts-a.ts).forEach(r=>{const a=r.players.find(p=>p.name===me);if(!a||!a.done)return;
+    r.players.forEach(p=>{if(p.name===me||!p.done)return;const e=o[p.name]||(o[p.name]=[]);if(e.length<5)e.push(p.total-a.total)})});
+  return Object.entries(o).map(([name,d])=>({name,k:d.length,avg:d.reduce((a,b)=>a+b,0)/d.length}));
+}
+function needLogin(what){
+  if(CL.st==='loading')return `<div class="card"><div class="mute">連線中…</div></div>`;
+  if(CL.st==='off')return `<div class="card"><b>${what}要在網站網址才能用</b><div class="mute" style="margin-top:6px">這裡連不到雲端資料庫。請用 GitHub Pages 的網址打開這個網頁，登入後就能使用。</div></div>`;
+  return `<div class="card"><b>登入後才能看${what}</b><div class="mute" style="margin:6px 0 12px">記分、對抓、分享圖片不用登入。登入後每場可以存起來，換手機也看得到。</div><button class="pri" data-act="login">登入／註冊</button></div>`;
+}
+function scoreTable(r){
+  return `<div class="tw" style="margin-top:8px"><table><tr><th>洞</th>${r.pars.map((_,i)=>`<th>${i+1}</th>`).join('')}<th>總</th></tr>
+  <tr class="mute"><td>Par</td>${r.pars.map(p=>`<td>${p}</td>`).join('')}<td>${r.pars.reduce((a,b)=>a+b,0)}</td></tr>
+  ${r.players.map(p=>`<tr><td>${esc(p.name)}</td>${p.s.map((v,i)=>`<td class="num ${sclass(v,r.pars[i])}">${v??'·'}</td>`).join('')}<td class="num"><b>${p.total||'·'}</b></td></tr>`).join('')}</table></div>`;
+}
+function viewHist(){
+  if(!CL.user)return needLogin('歷史戰績');
+  const rs=CL.rounds;if(!rs)return `<div class="card"><div class="mute">讀取中…</div></div>`;
+  const msg=CL.msg?`<div class="warn">${esc(CL.msg)}</div>`:'';
+  if(!rs.length)return `<div class="card"><b>還沒有存過的場次</b><div class="mute" style="margin-top:6px">打完到「結算」按「存這場到戰績」，就會出現在這裡。</div>${msg}</div>`;
+  const st=statsByName(rs);
+  return `<div class="card"><h2>累計（${rs.length} 場）</h2>
+  <div class="tw"><table style="width:100%"><tr><th>球員</th><th>場數</th><th>平均桿</th><th>累計輸贏</th></tr>
+  ${st.map(([n,e])=>`<tr><td>${esc(n)}${n===CL.me?' <span class="mute">(我)</span>':''}</td><td class="num">${e.n}</td><td class="num">${e.full?(e.sum/e.full).toFixed(1):'–'}</td><td class="num ${cls(e.money)}">${money(e.money)||'0'}</td></tr>`).join('')}</table></div>
+  <div class="mute" style="margin-top:6px">平均桿只算 18 洞都有記到的場次。球員用名字對應，名字要打一樣才會算在一起。</div>${msg}</div>
+  ${rs.map(r=>{const op=CL.open===r.id;return `<div class="card"><div class="row" data-act="ropen" data-id="${r.id}" style="cursor:pointer"><b class="grow">${fmtD(r)}${r.course?' · '+esc(r.course):''}</b><span class="mute">${op?'收起 ▴':'明細 ▾'}</span></div>
+    <div style="margin-top:6px;font-size:14px">${r.players.map(p=>{const t=(r.tot||[]).find(x=>x.name===p.name);return `<span style="margin-right:12px;white-space:nowrap">${esc(p.name)} <b class="num">${p.total||'–'}</b>${p.done?'':'<span class="mute">(未完)</span>'}${t&&t.v?` <span class="num ${cls(t.v)}">${money(t.v)}</span>`:''}</span>`}).join('')}</div>
+    ${op?`${scoreTable(r)}${(r.lines||[]).length?`<div class="live" style="margin-top:10px">${r.lines.map(l=>`<div style="padding:3px 0"><b>${esc(l.t)}</b><br><span>${esc(l.r)}</span> <span class="mute">· ${esc(l.d)}</span></div>`).join('')}</div>`:''}
+    <div style="margin-top:10px;text-align:right"><button class="ghost" data-act="rdel" data-id="${r.id}">${CL.del===r.id?'再按一次確認刪除':'刪除這場'}</button></div>`:''}</div>`}).join('')}`;
+}
+function viewBook(){
+  if(!CL.user)return needLogin('讓桿紀錄');
+  const rs=CL.rounds;if(!rs)return `<div class="card"><div class="mute">讀取中…</div></div>`;
+  const names=statsByName(rs).map(([n])=>n),bk=S.book||{};
+  const meSel=`<div class="row"><span>我是</span><select id="meSel" class="grow"><option value="">（選你在記分卡上的名字）</option>${names.map(n=>`<option ${n===CL.me?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`;
+  let sug='';
+  if(!names.length)sug='<div class="mute" style="margin-top:8px">還沒有存過的場次，存幾場之後這裡會算出建議讓桿。</div>';
+  else if(!CL.me)sug='<div class="mute" style="margin-top:8px">先選你是誰，才算得出別人該讓你幾桿。</div>';
+  else{const L=suggest(CL.me,rs);
+    sug=L.length?L.map(x=>{const n=Math.round(Math.abs(x.avg)),cur=bk[bkey(CL.me,x.name)],
+      txt=n===0?'實力相當，不用讓':x.avg>0?`你讓 ${esc(x.name)} <b>${n}</b> 桿`:`${esc(x.name)} 讓你 <b>${n}</b> 桿`,
+      curTxt=cur?(cur.n?`${esc(cur.g)} 讓 ${esc(cur.g===CL.me?x.name:CL.me)} ${cur.n} 桿`:'不讓'):'還沒設',
+      same=cur&&cur.n===n&&(n===0||cur.g===(x.avg>0?CL.me:x.name));
+      return `<div class="mt"><div class="row"><b class="grow">${esc(x.name)}</b><span class="mute">依最近 ${x.k} 場</span></div>
+      <div>${Math.abs(x.avg)<0.05?'平均總桿跟你一樣':`平均每場${x.avg>0?'比你多':'比你少'} <span class="num">${Math.abs(x.avg).toFixed(1)}</span> 桿`} → ${txt}</div>
+      <div class="row" style="margin-top:6px"><span class="mute grow">目前記住：${curTxt}</span>${same?'<span class="mute">已套用 ✓</span>':`<button data-act="sugapply" data-name="${esc(x.name)}" data-n="${n}" data-g="${x.avg>0?'me':'them'}">套用</button>`}</div></div>`}).join('')
+      :'<div class="mute" style="margin-top:8px">還沒有跟別人都打完 18 洞的場次。</div>'}
+  const ent=Object.entries(bk);
+  return `<div class="card"><h2>誰該讓我幾桿</h2>${meSel}${sug}
+  <div class="mute" style="margin-top:10px">算法：你和對方最近 5 場都打完 18 洞的場次，取總桿差平均再四捨五入。按「套用」後，下次到「對抓」建立這兩人的組合會自動帶入。</div></div>
+  <div class="card"><h2>目前記住的讓桿（${ent.length}）</h2>
+  ${ent.length?ent.map(([k,v])=>{const [a,b]=k.split('|'),o=v.g===a?b:a;return `<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span class="grow">${v.n?`${esc(v.g)} 讓 ${esc(o)} <b>${v.n}</b> 桿`:`${esc(a)} 和 ${esc(b)} 不讓`}</span><button class="ghost" data-act="bkdel" data-k="${esc(k)}" aria-label="刪除">✕</button></div>`}).join(''):'<div class="mute">還沒有。在「對抓」調讓桿數，或在上面按「套用」，就會記在這裡。</div>'}
+  <div class="mute" style="margin-top:8px">登入時這份會存在雲端，換手機登入同一個帳號也在。</div></div>`;
+}
+// ---- 登入視窗 ----
+function authView(){
+  const b=$('acct');if(b)b.textContent=CL.user?('👤 '+(CL.user.email||CL.user.displayName||'已登入').split('@')[0]):'登入';
+  if(b)b.hidden=CL.st==='off';
+  const bx=$('authBox');if(!bx||!$('adlg').classList.contains('on'))return;
+  if(CL.user){bx.innerHTML=`<h2>帳號</h2><div>已登入：<b>${esc(CL.user.email||CL.user.displayName||'')}</b></div>
+    <div class="btns"><button id="aOut">登出</button><button class="pri" id="aClose">關閉</button></div>`;return}
+  bx.innerHTML=`<h2>登入／註冊</h2>
+  <input id="aEm" type="email" autocomplete="email" placeholder="email" style="width:100%;margin-bottom:8px" aria-label="email">
+  <input id="aPw" type="password" autocomplete="current-password" placeholder="密碼（至少 6 個字）" style="width:100%" aria-label="密碼">
+  <div class="btns"><button class="pri" id="aIn">登入</button><button id="aUp">註冊新帳號</button></div>
+  <button class="ghost" id="aRe" style="margin-top:6px;padding-left:0">忘記密碼？</button>
+  <div style="border-top:1px solid var(--line);margin:10px 0;padding-top:10px">
+  <button id="aG" style="width:100%">用 Google 帳號登入</button>
+  ${inLine?'<div class="mute" style="margin-top:6px">在 LINE 裡不能用 Google 登入，請按右上角「用預設瀏覽器開啟」，或改用 email 登入。</div>':''}</div>
+  <div id="aMsg" class="warn" role="status"></div>
+  <div class="btns"><button class="ghost" id="aClose">取消</button></div>`;
+}
+function openAuth(){$('adlg').classList.add('on');authView()}
+async function authDo(fn,ok){const m=$('aMsg');if(m){m.style.color='';m.textContent='處理中…'}
+  try{await fn();if(ok&&m){m.style.color='var(--win)';m.textContent=ok}}catch(e){if(e?.code==='auth/popup-closed-by-user'||e?.code==='auth/cancelled-popup-request'){if(m)m.textContent='';return}if($('aMsg'))$('aMsg').textContent=ferr(e)}}
+document.addEventListener('click',e=>{
+  const t=e.target,id=t.id;if(!t.closest('#adlg')&&id!=='acct')return;
+  if(id==='acct'){openAuth();return}
+  if(id==='adlg'||id==='aClose'){$('adlg').classList.remove('on');return}
+  if(!window.FBX)return;const em=()=>$('aEm').value.trim(),pw=()=>$('aPw').value;
+  if(id==='aIn')authDo(()=>FBX.signIn(em(),pw()));
+  else if(id==='aUp')authDo(()=>FBX.signUp(em(),pw()));
+  else if(id==='aRe'){if(!em()){$('aMsg').textContent='先在上面填 email，再按忘記密碼';return}authDo(()=>FBX.reset(em()),'重設密碼的信已寄出，請到信箱收信（也看看垃圾郵件）')}
+  else if(id==='aG')authDo(()=>FBX.google());
+  else if(id==='aOut')FBX.signOut();
+});
+
 function render(){
   document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.tab));
   document.getElementById('hsub').textContent=S.course?`${S.course} · ${courseSub().replace(/&amp;/g,'&')}`:'尚未選球場 · 到「設定」選擇';
-  document.getElementById('app').innerHTML=({setup:viewSetup,match:viewMatch,score:viewScore,result:viewResult})[S.tab]();
-  save();
+  document.getElementById('app').innerHTML=({setup:viewSetup,match:viewMatch,score:viewScore,result:viewResult,hist:viewHist,book:viewBook})[S.tab]();
+  save();syncBook();
 }
 // 讓桿記憶：用兩人的名字當鍵，記住誰讓誰幾桿；下次同名的人建立組合時自動帶入
 const bkey=(a,b)=>[a,b].sort().join('|'),NM=id=>P(id)?.name||'';
@@ -321,22 +463,31 @@ const memOf=(solo,id)=>{const e=recall(solo,id);return {id,n:e?e.n:0,rev:!!e&&e.
 function hasMatch(a,b){return S.matches.some(m=>(m.g===a&&m.r===b)||(m.g===b&&m.r===a))}
 function addMatch(a,b){if(a===b||hasMatch(a,b))return;const e=recall(a,b),g=e&&e.g===NM(b)?b:a;S.matches.push({id:uid(),g,r:g===a?b:a,n:e?e.n:0,stake:S.stake})}
 
-document.getElementById('nav').addEventListener('click',e=>{const t=e.target.dataset.tab;if(t){S.tab=t;render()}});
+document.getElementById('nav').addEventListener('click',e=>{const t=e.target.dataset.tab;if(t){S.tab=t;CL.msg='';CL.del='';render()}});
 const app=document.getElementById('app');
 app.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;
   const a=el.dataset.act,id=el.dataset.id;
   if(a==='share'){openShare();return}
+  if(a==='login'){openAuth();return}
+  if(a==='savernd'){saveRound();return}
+  if(a!=='rdel')CL.del='';
+  if(a==='ropen'){CL.open=CL.open===id?'':id;render();return}
+  if(a==='rdel'){if(CL.del!==id){CL.del=id;render();return}CL.del='';
+    FBX.delRound(CL.user.uid,id).then(()=>{CL.rounds=CL.rounds.filter(r=>r.id!==id);if(S.savedId===id){S.savedId=null;S.savedTs=null}render()}).catch(e=>{CL.msg=ferr(e);render()});return}
+  if(a==='sugapply'){const nm2=el.dataset.name,n=+el.dataset.n;S.book=S.book||{};S.book[bkey(CL.me,nm2)]={g:el.dataset.g==='me'?CL.me:nm2,n};render();return}
+  if(a==='bkdel'){delete S.book[el.dataset.k];render();return}
+  CL.msg='';
   if(a!=='reset')S._rc=false;
   if(a==='addp')S.players.push({id:uid(),name:'球員 '+(S.players.length+1)});
   else if(a==='delp'){if(S.players.length<=2)return;S.players=S.players.filter(p=>p.id!==id);S.matches=S.matches.filter(m=>m.type==='team'?m.solo!==id:(m.g!==id&&m.r!==id));S.matches.forEach(m=>{if(m.type==='team')m.mem=m.mem.filter(x=>x.id!==id)});delete S.scores[id]}
   else if(a==='pick'){const c=allCourses()[el.dataset.i];if(c)applyCourse(c)}
-  else if(a==='clear')S.scores={};
+  else if(a==='clear'){S.scores={};S.savedId=null;S.savedTs=null}
   else if(a==='clrbook')S.book={};
   else if(a==='savec'){const n=document.getElementById('cname').value.trim();if(!n)return;
     S.myCourses=(S.myCourses||[]).filter(c=>c.name!==n);S.myCourses.push({name:n,par:S.holes.map(h=>h.par),idx:S.holes.map(h=>h.idx)});S.course=n}
   else if(a==='delc'){S.myCourses=(S.myCourses||[]).filter(c=>c.name!==S.course);S.course=''}
-  else if(a==='reset'){if(S._rc){const mc=S.myCourses,bk=S.book;S=defaults();S.myCourses=mc;S.book=bk}else S._rc=true}
+  else if(a==='reset'){if(S._rc){const mc=S.myCourses,bk=S.book;S=defaults();S.myCourses=mc;S.book=bk;S.tab='setup'}else S._rc=true}
   else if(a==='allpairs'){for(let i=0;i<S.players.length;i++)for(let j=i+1;j<S.players.length;j++)addMatch(S.players[i].id,S.players[j].id)}
   else if(a==='onevs'){const b=document.getElementById('banker').value;S.players.forEach(p=>addMatch(b,p.id))}
   else if(a==='oneteam'){const b=document.getElementById('banker').value;S.matches.push({id:uid(),type:'team',solo:b,mem:S.players.filter(p=>p.id!==b).map(p=>memOf(b,p.id)),stake:S.stake,share:false})}
@@ -363,6 +514,7 @@ app.addEventListener('input',e=>{
   else if(t.id==='carry')S.carry=t.checked;
   else if(t.id==='banker')S.banker=t.value;
   else if(t.id==='cname')return;
+  else if(t.id==='meSel'){CL.me=t.value;if(CL.user)FBX.putMeta(CL.user.uid,'profile',{me:CL.me}).catch(()=>{});return}
   else if(t.id==='cq'){const l=document.getElementById('clist');l.innerHTML=courseList(t.value);l.hidden=false;return}
   else if(t.id==='nineF'||t.id==='nineB'){S[t.id]=t.value;applyCourse(curCourse())}
   else if(d.m){const m=S.matches.find(m=>m.id===d.m);
@@ -384,6 +536,29 @@ function start(d){
 }
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+</script>
+<script type="module">
+// Firebase 設定（網頁用的公開識別碼，不是密碼）
+const firebaseConfig={apiKey:"AIzaSyALJ5o4t-vFdkUZNxKqYmWrSzjGvQmHWfw",authDomain:"golf-9f2f8.firebaseapp.com",projectId:"golf-9f2f8",storageBucket:"golf-9f2f8.firebasestorage.app",messagingSenderId:"1072946366672",appId:"1:1072946366672:web:77f51c82c4f05e173cb6d5"};
+const B='https://www.gstatic.com/firebasejs/13.5.1/';
+try{
+  const [{initializeApp},A,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore-lite.js')]);
+  const app=initializeApp(firebaseConfig),auth=A.getAuth(app),db=F.getFirestore(app);auth.languageCode='zh-TW';
+  const col=u=>F.collection(db,'users',u,'rounds');
+  window.FBX={
+    signIn:(e,p)=>A.signInWithEmailAndPassword(auth,e,p),
+    signUp:(e,p)=>A.createUserWithEmailAndPassword(auth,e,p),
+    reset:e=>A.sendPasswordResetEmail(auth,e),
+    google:async()=>{const pv=new A.GoogleAuthProvider();try{await A.signInWithPopup(auth,pv)}catch(e){if(e?.code==='auth/popup-blocked')await A.signInWithRedirect(auth,pv);else throw e}},
+    signOut:()=>A.signOut(auth),
+    listRounds:async u=>(await F.getDocs(F.query(col(u),F.orderBy('ts','desc'),F.limit(500)))).docs.map(d=>({...d.data(),id:d.id})),
+    putRound:(u,id,d)=>F.setDoc(F.doc(col(u),id),d),
+    delRound:(u,id)=>F.deleteDoc(F.doc(col(u),id)),
+    getMeta:async(u,k)=>{const s=await F.getDoc(F.doc(db,'users',u,'meta',k));return s.exists()?s.data():null},
+    putMeta:(u,k,d)=>F.setDoc(F.doc(db,'users',u,'meta',k),d)};
+  A.getRedirectResult(auth).catch(()=>{});
+  A.onAuthStateChanged(auth,u=>window.onAuth(u));
+}catch(e){console.warn('cloud off',e);window.onCloudFail(e)}
 </script>
 </body>
 </html>
