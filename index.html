@@ -127,6 +127,7 @@ td.cur{background:var(--green2)}
 .dot.w{background:var(--win);color:var(--on)}.dot.l{background:var(--lose);color:var(--on)}.dot.t{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
 .dot i{font-style:normal;display:block;font-size:6px;height:9px;letter-spacing:1px;color:var(--brass)}.dot.w i,.dot.l i{color:var(--on);opacity:.8}
 .warn{color:var(--lose);font-size:13px;margin-top:8px}
+button.wide{display:block;width:100%;min-height:52px;font-size:17px;font-weight:600;letter-spacing:.04em;margin:4px 0 12px}
 .hero{position:relative;overflow:hidden;background:var(--band);color:var(--bandInk);border-radius:14px;padding:26px 20px 22px;margin:14px 0}
 .hero .topo{position:absolute;right:-118px;top:-12px;width:420px;height:270px;color:var(--brass);pointer-events:none}
 .hero .topo .c{opacity:.4}
@@ -266,7 +267,7 @@ function saveProfile(){if(CL.user&&window.FBX)FBX.putMeta(CL.user.uid,'profile',
 function meField(){const kn=knownNames();if(CL.me&&!kn.includes(CL.me))kn.unshift(CL.me);
   return kn.length?`<select id="meIn" class="grow" aria-label="我的名字"><option value="">（選你的名字）</option>${kn.map(n=>`<option ${n===CL.me?'selected':''}>${esc(n)}</option>`).join('')}</select>`
     :`<input id="meIn" class="grow" placeholder="你的名字" autocomplete="off" aria-label="我的名字">`}
-const APPV='12/21 22:40';
+const APPV='12/21 23:00';
 function viewHome(){
   const d=new Date(),wk='日一二三四五六'[d.getDay()];
   const me=CL.me;let kpi='';
@@ -335,7 +336,8 @@ function viewMatch(){
     ${m.g===m.r?'<div class="warn">同一人不能自己抓自己</div>':''}
   </div>`).join(''):'<div class="mute">還沒有組合。用上面的快速建立，或手動新增。</div>'}
   <button data-act="addm" style="margin-top:6px">＋ 手動新增一組</button>
-  <div class="mute" style="margin-top:10px">建立組合時會照「讓桿紀錄」頁的設定自動帶入桿數。這裡改的只算這一場，不會改到「讓桿紀錄」頁。</div></div>`;
+  <div class="mute" style="margin-top:10px">建立組合時會照「讓桿紀錄」頁的設定自動帶入桿數。這裡改的只算這一場，不會改到「讓桿紀錄」頁。</div></div>
+  <button class="pri wide" data-act="gotab" data-t="score">開始記分 ›</button>`;
 }
 
 function viewScore(){
@@ -351,6 +353,7 @@ function viewScore(){
   ${v!=null&&v!==H.par?`<span class="tag ${sclass(v,H.par)}">${badge(v,H.par)}</span>`:''}
   <button data-act="dec" data-id="${p.id}" aria-label="減一桿">−</button><span class="v"><span class="mk lg ${sclass(v,H.par)}">${v??'–'}</span></span><button data-act="inc" data-id="${p.id}" aria-label="加一桿">＋</button></div>`}).join('')}</div>
   ${sm.lines.length?`<div class="live">${sm.lines.map(l=>`<div class="row"><span class="grow">${esc(l.s)}</span><span class="num ${l.net?'':'mute'}">${l.net?`${esc(l.net>0?l.a:l.b)} 贏 ${Math.abs(l.net)} 洞 · ${Math.abs(l.amt).toLocaleString()}`:'平手'}</span></div>`).join('')}</div>`:'<div class="mute" style="margin-top:8px">到「對抓」建立組合後，這裡會即時顯示輸贏。</div>'}</div>
+  ${S.players.length&&S.players.every(p=>S.holes.every((_,i)=>sc(p.id,i)!=null))?'<button class="wide pri" data-act="gotab" data-t="result">看結算 ›</button>':''}
   <div class="card"><h2>記分卡</h2><div class="tw"><table class="sc"><tr><th>洞</th>${S.holes.map((_,i)=>`<th class="${i===h?'cur':''}" data-act="goto" data-h="${i}">${i+1}</th>`).join('')}<th>總</th></tr>
   <tr class="mute"><td>Par</td>${S.holes.map((x,i)=>`<td class="${i===h?'cur':''}">${x.par}</td>`).join('')}<td>${S.holes.reduce((a,x)=>a+x.par,0)}</td></tr>
   ${S.players.map(p=>`<tr><td>${esc(p.name)}</td>${S.holes.map((_,i)=>`<td class="${i===h?'cur':''}" data-act="goto" data-h="${i}"><span class="mk ${sclass(sc(p.id,i),S.holes[i].par)}">${sc(p.id,i)??'·'}</span></td>`).join('')}<td class="num"><b>${S.holes.reduce((a,_,i)=>a+(sc(p.id,i)||0),0)||'·'}</b></td></tr>`).join('')}
@@ -675,6 +678,7 @@ app.addEventListener('click',e=>{
   else if(a==='gomatch'){S.tab='match';window.scrollTo(0,0)}
   else if(a==='gosetup'){S.tab='setup'}
   else if(a==='gohist'){S.tab='hist'}
+  else if(a==='gotab'){S.tab=el.dataset.t;window.scrollTo(0,0)}
   else if(a==='newgame'){
     const has=S.players.some(p=>S.holes.some((_,i)=>sc(p.id,i)!=null));
     if(has&&!S.savedId&&!CL.ng){CL.ng=true;render();return}
