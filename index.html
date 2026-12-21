@@ -42,7 +42,10 @@ main{max-width:640px;margin:auto;padding:0 16px 60px}
 .holes input{width:100%;text-align:center}
 .holes b{text-align:center}
 .mt{border-top:1px solid var(--line);padding:12px 0}.mt:first-child{border-top:0;padding-top:0}
-.mt select{flex:1}.mt input{width:64px;text-align:center}
+.mt select{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{border-radius:999px;padding:8px 14px;font-size:16px}.chips button.on{background:var(--green2);border-color:var(--green);font-weight:600}
+button:disabled{opacity:.45}
+select.nsel{flex:none;width:72px;text-align:center;text-align-last:center;font-size:17px;padding:8px 4px}.mt input{width:64px;text-align:center}
 .hole-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .hole-head .big{font-size:28px;font-weight:700;color:var(--green);line-height:1.1}
 .hole-head button{font-size:20px;width:52px;height:48px}
@@ -106,11 +109,12 @@ function applyCourse(c){
   else S.holes=c.p.map((p,i)=>({par:p,idx:c.h[i]}));
   S.course=c.n}
 let S;
+// 讓桿數下拉選單 0–36 桿（手機上會跳出滾輪）
+const nOpts=v=>{v=+v||0;const L=Array.from({length:Math.max(37,v+1)},(_,i)=>i);return L.map(i=>`<option value="${i}" ${i===v?'selected':''}>${i}</option>`).join('')};
 const uid=()=>Math.random().toString(36).slice(2,8);
 function defaults(){
-  const a=uid(),b=uid();
-  return {tab:'setup',hole:0,stake:100,carry:false,
-    players:[{id:a,name:'球員 1'},{id:b,name:'球員 2'}],
+  return {tab:'setup',hole:0,stake:100,carry:false,active:false,known:[],
+    players:[],
     holes:PARS.map((p,i)=>({par:p,idx:i+1})),
     matches:[],scores:{}};
 }
@@ -163,26 +167,50 @@ function calcTeam(m){
 }
 const validTeam=m=>P(m.solo)&&m.mem.length&&m.mem.every(x=>P(x.id)&&x.id!==m.solo);
 
+// 球友名單：打過的、讓桿頁記過的、手動加過的名字，打越多場排越前面
+const PH=/^球員 \d+$/;
+function knownNames(){const c={};const add=(n,w)=>{if(n&&!PH.test(n))c[n]=(c[n]||0)+w};
+  (S.known||[]).forEach(n=>add(n,1));(CL.rounds||[]).forEach(r=>r.players.forEach(p=>add(p.name,2)));
+  Object.keys(S.book||{}).forEach(k=>k.split('|').forEach(n=>add(n,1)));S.players.forEach(p=>add(p.name,1));
+  return Object.keys(c).sort((a,b)=>c[b]-c[a]||a.localeCompare(b,'zh-Hant'))}
+function addKnown(n){if(!n||PH.test(n))return;S.known=S.known||[];if(!S.known.includes(n)){S.known.push(n);saveProfile()}}
+function saveProfile(){if(CL.user&&window.FBX)FBX.putMeta(CL.user.uid,'profile',{me:CL.me||'',known:S.known||[]}).catch(()=>{})}
+function meField(){const kn=knownNames();if(CL.me&&!kn.includes(CL.me))kn.unshift(CL.me);
+  return kn.length?`<select id="meIn" class="grow" aria-label="我的名字"><option value="">（選你的名字）</option>${kn.map(n=>`<option ${n===CL.me?'selected':''}>${esc(n)}</option>`).join('')}</select>`
+    :`<input id="meIn" class="grow" placeholder="你的名字" autocomplete="off" aria-label="我的名字">`}
+function viewHome(){
+  const last=S.players.length?`<div class="mute" style="margin-top:12px">上一場：${S.players.map(p=>esc(p.name)).join('、')}${S.course?' · '+esc(S.course):''}<br>開始後會先沿用，可以再改。</div>`:'';
+  return `<div class="card" style="text-align:center;padding:28px 16px"><div style="font-size:48px;line-height:1">⛳</div>
+  <button class="pri" data-act="startgame" style="width:100%;font-size:20px;padding:16px;margin-top:14px">開始比賽</button>${last}</div>
+  ${!CL.user&&CL.st==='ok'?'<div class="card"><div class="mute">登入後可以存戰績、記讓桿，球友名單換手機也在。</div><button data-act="login" style="margin-top:8px">登入／註冊</button></div>':''}`;
+}
 function viewSetup(){
+  if(!S.active)return viewHome();
   const idxs=S.holes.map(h=>h.idx),bad=new Set(idxs).size!==18||idxs.some(i=>!(i>=1&&i<=18));
-  return `<div class="card"><h2>球員</h2>
-  ${S.players.map(p=>`<div class="row pl"><input class="grow" data-name="${p.id}" value="${esc(p.name)}" aria-label="球員名稱"><button class="ghost" data-act="delp" data-id="${p.id}" aria-label="刪除">✕</button></div>`).join('')}
-  <button data-act="addp">＋ 新增球員</button></div>
-  <div class="card"><h2>規則</h2>
-  <div class="row"><span class="grow">每洞預設金額</span><input id="stake" type="number" inputmode="numeric" style="width:100px;text-align:right" value="${S.stake}"></div>
-  <label class="row" style="margin-top:10px"><input type="checkbox" id="carry" ${S.carry?'checked':''} style="width:20px;height:20px"><span>平手累積到下一洞</span></label></div>
-  <div class="card"><h2>球場（標準桿 / 難度指數）</h2>
-  ${S.course?`<div class="curc on"><span class="ck">✓</span><div class="grow"><div class="mute">目前球場</div><b>${esc(S.course)}</b><div class="mute">${courseSub()}</div></div>${curCourse()?.mine?'<button class="ghost" data-act="delc">刪除</button>':''}</div>`:'<div class="curc"><div class="grow"><div class="mute">目前球場</div><b>尚未選擇</b><div class="mute">下面是預設的標準桿與難度指數</div></div></div>'}
+  const kn=knownNames().filter(n=>!S.players.some(p=>p.name===n)),few=S.players.length<2;
+  return `<div class="card"><h2>這場的球員（${S.players.length}）</h2>
+  ${S.players.length?`<div class="chips">${S.players.map(p=>`<button class="on" data-act="delp" data-id="${p.id}" aria-label="移除${esc(p.name)}">${esc(p.name)} ✕</button>`).join('')}</div>`:'<div class="mute">還沒有球員，從下面點選或輸入名字。</div>'}
+  ${kn.length?`<div class="mute" style="margin:12px 0 6px">打過的球友，點一下加入</div><div class="chips">${kn.map(n=>`<button data-act="addk" data-k="${esc(n)}">＋ ${esc(n)}</button>`).join('')}</div>`:''}
+  <div class="row" style="margin-top:12px"><input id="newp" class="grow" placeholder="新球友名字" autocomplete="off" enterkeyhint="done" aria-label="新球友名字"><button data-act="addnew">加入</button></div>
+  ${few?'<div class="warn">至少要兩位球員</div>':''}</div>
+  <div class="card"><h2>球場</h2>
+  ${S.course?`<div class="curc on"><span class="ck">✓</span><div class="grow"><div class="mute">目前球場</div><b>${esc(S.course)}</b><div class="mute">${courseSub()}</div></div>${curCourse()?.mine?'<button class="ghost" data-act="delc">刪除</button>':''}</div>`:'<div class="curc"><div class="grow"><div class="mute">目前球場</div><b>尚未選擇</b><div class="mute">沒選的話會用預設的標準桿與難度指數</div></div></div>'}
   <input id="cq" placeholder="${S.course?'換球場：打字搜尋':'打字搜尋球場（中文或英文）'}" aria-label="搜尋球場" autocomplete="off" style="width:100%">
   <div id="clist" class="clist" hidden></div>
   ${curCourse()?.nines?`<div class="row" style="margin-top:8px"><span>前九</span><select id="nineF" class="grow">${Object.keys(curCourse().nines).map(k=>`<option ${k===S.nineF?'selected':''}>${esc(k)}</option>`).join('')}</select><span>後九</span><select id="nineB" class="grow">${Object.keys(curCourse().nines).map(k=>`<option ${k===S.nineB?'selected':''}>${esc(k)}</option>`).join('')}</select></div>`:''}
+  <details id="holesD" ${CL.ho||bad?'open':''} style="margin-top:10px"><summary class="mute" style="cursor:pointer;padding:6px 0">查看／修改各洞標準桿與難度指數、存成我的球場</summary>
   <div class="mute" style="margin:8px 0 10px">內建資料是從公開記分卡網站抓的，第一次打某球場請對一下實體記分卡，有錯直接改下面的數字。指數 1 = 最難，最先讓桿。</div>
   <div class="holes"><span class="mute">洞</span><span class="mute" style="text-align:center">Par</span><span class="mute" style="text-align:center">難度指數</span>
   ${S.holes.map((h,i)=>`<b>${i+1}</b><input type="number" inputmode="numeric" data-par="${i}" value="${h.par}" aria-label="第${i+1}洞標準桿"><input type="number" inputmode="numeric" data-idx="${i}" value="${h.idx}" aria-label="第${i+1}洞難度指數">`).join('')}</div>
   ${bad?'<div class="warn">難度指數需為 1–18 且不重複，目前有重複或超出範圍。</div>':''}
   <div class="row" style="margin-top:12px"><input id="cname" class="grow" placeholder="球場名稱" aria-label="自訂球場名稱"><button data-act="savec">存成我的球場</button></div>
-  <div class="mute" style="margin-top:6px">沒內建的球場打一次、存起來，下次直接選。</div></div>
-  <div class="card"><button data-act="clear">清除所有桿數</button> <button data-act="reset" class="ghost">${S._rc?'再按一次確認全部重設':'全部重設'}</button></div>`;
+  <div class="mute" style="margin-top:6px">沒內建的球場打一次、存起來，下次直接選。</div></details></div>
+  <div class="card"><h2>規則</h2>
+  <div class="row"><span class="grow">每洞預設金額</span><input id="stake" type="number" inputmode="numeric" style="width:100px;text-align:right" value="${S.stake}"></div>
+  <label class="row" style="margin-top:10px"><input type="checkbox" id="carry" ${S.carry?'checked':''} style="width:20px;height:20px"><span>平手累積到下一洞</span></label></div>
+  <div class="card"><button class="pri" data-act="gomatch" style="width:100%;padding:12px" ${few?'disabled':''}>下一步：設定對抓 ›</button>
+  <button data-act="goscore" style="width:100%;margin-top:8px;padding:12px" ${few?'disabled':''}>不對抓，直接記分 ›</button></div>
+  <div class="card"><button data-act="newgame" style="${CL.ng?'color:var(--lose);border-color:var(--lose)':''}">${CL.ng?'這場還沒存，再按一次結束':'結束這場'}</button> <button data-act="reset" class="ghost">${S._rc?'再按一次確認全部重設':'全部重設'}</button></div>`;
 }
 
 function viewMatch(){
@@ -191,7 +219,7 @@ function viewMatch(){
     <div class="row"><b>一打多</b><select data-m="${m.id}" data-f="solo" aria-label="一打多的一">${opts(m.solo)}</select><span class="mute">對下列取最好</span><button class="ghost" data-act="delm" data-id="${m.id}" aria-label="刪除">✕</button></div>
     ${S.players.filter(p=>p.id!==m.solo).map(p=>{const e=m.mem.find(x=>x.id===p.id);return `<div class="row" style="margin-top:8px">
       <input type="checkbox" data-m="${m.id}" data-mid="${p.id}" data-f="minc" ${e?'checked':''} style="width:20px;height:20px" aria-label="加入${esc(p.name)}"><span class="grow">${esc(p.name)}</span>
-      ${e?`<button data-act="tdir" data-id="${m.id}" data-mid="${p.id}">${e.rev?`他讓${nm(m.solo)}`:`${nm(m.solo)}讓他`} ⇄</button><input type="number" inputmode="numeric" min="0" data-m="${m.id}" data-mid="${p.id}" data-f="mn" value="${e.n}" aria-label="讓桿數"><span>桿</span>`:''}</div>`}).join('')}
+      ${e?`<button data-act="tdir" data-id="${m.id}" data-mid="${p.id}">${e.rev?`他讓${nm(m.solo)}`:`${nm(m.solo)}讓他`} ⇄</button><select class="nsel" data-m="${m.id}" data-mid="${p.id}" data-f="mn" aria-label="讓桿數">${nOpts(e.n)}</select><span>桿</span>`:''}</div>`}).join('')}
     <div class="row" style="margin-top:8px"><span>每洞</span><input type="number" inputmode="numeric" style="width:84px" data-m="${m.id}" data-f="stake" value="${m.stake}" aria-label="每洞金額">
     <select data-m="${m.id}" data-f="share" aria-label="輸贏算法"><option value="0" ${m.share?'':'selected'}>每人各算一注</option><option value="1" ${m.share?'selected':''}>整隊共一注平分</option></select></div>
     ${m.mem.length?'':'<div class="warn">至少勾一個人</div>'}
@@ -204,7 +232,7 @@ function viewMatch(){
   <div class="card"><h2>對抓組合（${S.matches.length}）</h2>
   ${S.matches.length?S.matches.map(m=>m.type==='team'?teamCard(m):`<div class="mt">
     <div class="row"><select data-m="${m.id}" data-f="g" aria-label="讓桿方">${opts(m.g)}</select><span>讓</span><select data-m="${m.id}" data-f="r" aria-label="受讓方">${opts(m.r)}</select></div>
-    <div class="row" style="margin-top:8px"><input type="number" inputmode="numeric" min="0" data-m="${m.id}" data-f="n" value="${m.n}" aria-label="讓桿數"><span>桿</span>
+    <div class="row" style="margin-top:8px"><select class="nsel" data-m="${m.id}" data-f="n" aria-label="讓桿數">${nOpts(m.n)}</select><span>桿</span>
     <span class="grow" style="text-align:right">每洞</span><input type="number" inputmode="numeric" style="width:84px" data-m="${m.id}" data-f="stake" value="${m.stake}" aria-label="每洞金額">
     <button class="ghost" data-act="swap" data-id="${m.id}" aria-label="對調">⇄</button><button class="ghost" data-act="delm" data-id="${m.id}" aria-label="刪除">✕</button></div>
     ${m.g===m.r?'<div class="warn">同一人不能自己抓自己</div>':''}
@@ -236,13 +264,19 @@ function viewScore(){
 function viewResult(){
   const ms=S.matches.filter(m=>m.type!=='team'&&m.g!==m.r&&P(m.g)&&P(m.r)).map(m=>({m,c:calc(m)}));
   const ts=S.matches.filter(m=>m.type==='team'&&validTeam(m)).map(m=>({m,c:calcTeam(m)}));
-  if(!ms.length&&!ts.length)return `<div class="card"><div class="mute">先到「對抓」建立組合，再到「記分」輸入桿數。</div></div>`;
+  const sv=CL.user?`<button data-act="savernd" style="width:100%;margin-top:8px;padding:12px" ${CL.busy?'disabled':''}>${S.savedId?'更新這場的戰績':'存這場到戰績'}</button>`:CL.st==='ok'?`<button class="ghost" data-act="login" style="width:100%;margin-top:4px">登入後可以把這場存到歷史戰績</button>`:'';
+  const ng=`<button data-act="newgame" ${S.savedId&&!CL.ng?'class="pri"':''} style="width:100%;margin-top:8px;padding:12px;${CL.ng?'color:var(--lose);border-color:var(--lose)':''}">${CL.ng?'這場還沒存，再按一次開新的一場':'開新的一場 ›'}</button>`;
+  const top=`<button class="pri" data-act="share" style="width:100%;margin-top:12px;padding:12px">分享成績圖片</button>${sv}${ng}${CL.msg&&S.tab==='result'?`<div class="mute" style="text-align:center;margin-top:6px">${esc(CL.msg)}</div>`:''}`;
+  // 沒有對抓也能結算：只列每人桿數，一樣可以存戰績
+  if(!ms.length&&!ts.length){const pars=S.holes.map(h=>h.par);
+    return `${top}<div class="card"><h2>成績（沒有對抓）</h2>${S.players.map(p=>{const v=S.holes.map((_,i)=>sc(p.id,i)),k=v.filter(x=>x!=null).length,t=v.reduce((a,b)=>a+(b||0),0),d=v.reduce((a,b,i)=>a+(b==null?0:b-pars[i]),0);
+      return `<div class="tot"><span>${esc(p.name)}${k<18?` <span class="mute" style="font-size:13px">（${k}/18 洞）</span>`:''}</span><span><b class="num">${k?t:'–'}</b>${k?` <span class="mute num" style="font-size:15px">${d>0?'+'+d:d<0?'−'+(-d):'E'}</span>`:''}</span></div>`}).join('')}
+    <div class="mute" style="margin-top:6px">這場沒有建立對抓，只記桿數，不算輸贏。要算輸贏到「對抓」建立組合。</div></div>`}
   const tot={};S.players.forEach(p=>tot[p.id]=0);
   ms.forEach(({m,c})=>{tot[m.g]+=c.amt;tot[m.r]-=c.amt});
   ts.forEach(({m,c})=>{const k=m.mem.length,each=m.share?c.amt/k:c.amt;tot[m.solo]+=each*k;m.mem.forEach(x=>tot[x.id]-=each)});
   const r0=n=>Math.round(n);
-  const sv=CL.user?`<button data-act="savernd" style="width:100%;margin-top:8px;padding:12px" ${CL.busy?'disabled':''}>${S.savedId?'更新這場的戰績':'存這場到戰績'}</button>`:CL.st==='ok'?`<button class="ghost" data-act="login" style="width:100%;margin-top:4px">登入後可以把這場存到歷史戰績</button>`:'';
-  return `<button class="pri" data-act="share" style="width:100%;margin-top:12px;padding:12px">分享成績圖片</button>${sv}${CL.msg&&S.tab==='result'?`<div class="mute" style="text-align:center;margin-top:6px">${esc(CL.msg)}</div>`:''}
+  return `${top}
   <div class="card"><h2>每人總結算</h2>${S.players.map(p=>`<div class="tot"><span>${esc(p.name)}</span><b class="num ${cls(r0(tot[p.id]))}">${money(r0(tot[p.id]))}</b></div>`).join('')}</div>
   ${ms.map(({m,c})=>{
     const lead=c.amt>0?m.g:c.amt<0?m.r:null,lose=c.amt>0?m.r:m.g;
@@ -325,7 +359,7 @@ window.onAuth=async u=>{
   try{
     const [rs,bk,pf]=await Promise.all([FBX.listRounds(u.uid),FBX.getMeta(u.uid,'book'),FBX.getMeta(u.uid,'profile')]);
     if(CL.user!==u)return;
-    CL.rounds=rs;CL.me=pf?.me||'';
+    CL.rounds=rs;CL.me=pf?.me||'';S.known=[...new Set([...(S.known||[]),...(pf?.known||[])])];
     S.book=Object.assign({},S.book||{},bk?.book||{});CL.bookSent='';
   }catch(e){CL.rounds=[];CL.msg=ferr(e)}
   if(S)render();
@@ -380,8 +414,8 @@ function viewHist(){
   const mine=me?rs.map(r=>({r,m:myOf(r)})).filter(x=>x.m):[];
   const agg=a=>{const d=a.filter(x=>x.m.p.done).map(x=>x.m.p.total);return {n:a.length,money:a.reduce((s,x)=>s+x.m.v,0),avg:d.length?(d.reduce((s,v)=>s+v,0)/d.length).toFixed(1):'–',best:d.length?Math.min(...d):'–'}};
   let myCard;
-  if(!me)myCard=`<div class="card"><h2>我的戰績</h2><div class="row"><span>我是</span><input id="meIn" class="grow" list="meNames" placeholder="選你在記分卡上的名字" autocomplete="off" aria-label="我的名字"></div>
-    <datalist id="meNames">${st.map(([n])=>`<option value="${esc(n)}">`).join('')}</datalist><div class="mute" style="margin-top:6px">選了之後，這裡會顯示你的總輸贏和各球場成績。</div></div>`;
+  if(!me)myCard=`<div class="card"><h2>我的戰績</h2><div class="row"><span>我是</span>${meField()}</div>
+    <div class="mute" style="margin-top:6px">選了之後，這裡會顯示你的總輸贏和各球場成績。</div></div>`;
   else if(!mine.length)myCard=`<div class="card"><h2>我的戰績（${esc(me)}）</h2><div class="mute">存過的場次裡沒有「${esc(me)}」這個名字。名字要跟記分時打的一樣，可以到「讓桿」頁修改「我是」。</div></div>`;
   else{const A=agg(mine),byC={};mine.forEach(x=>(byC[cn(x.r)]=byC[cn(x.r)]||[]).push(x));
     myCard=`<div class="card"><h2>我的戰績（${esc(me)}）</h2>
@@ -406,21 +440,20 @@ function viewHist(){
 function viewBook(){
   if(!CL.user)return needLogin('讓桿紀錄');
   const bk=S.book||{},me=CL.me;
-  const names=[...new Set([].concat(...(CL.rounds||[]).map(r=>r.players.map(p=>p.name)),...Object.keys(bk).map(k=>k.split('|')),S.players.map(p=>p.name)))].filter(n=>n&&n!==me);
-  const dl=`<datalist id="bkNames">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist><datalist id="meNames">${[me,...names].filter(Boolean).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;
+  const names=knownNames().filter(n=>n!==me);
   const dirSel=(attrs,v)=>`<select ${attrs}><option value="them" ${v==='them'?'selected':''}>他讓我</option><option value="me" ${v==='me'?'selected':''}>我讓他</option></select>`;
   const ent=Object.entries(bk),mine=me?ent.filter(([k])=>k.split('|').includes(me)):[],other=ent.filter(e=>!mine.includes(e));
   const msg=CL.msg&&S.tab==='book'?`<div class="warn" style="color:var(--win)">${esc(CL.msg)}</div>`:'';
-  return `${dl}<div class="card"><h2>我是</h2>
-  <input id="meIn" list="meNames" value="${esc(me)}" placeholder="你在記分卡上用的名字" style="width:100%" autocomplete="off" aria-label="我的名字">
-  <div class="mute" style="margin-top:6px">名字要跟記分時打的一樣，對抓才會自動帶入。</div></div>
+  return `<div class="card"><h2>我是</h2><div class="row">${meField()}</div>
+  <div class="mute" style="margin-top:6px">名單跟「設定」的球友共用，選了就不會打錯字。</div></div>
   <div class="card"><h2>新增讓桿</h2>
-  ${me?`<div class="row"><input id="bkName" list="bkNames" class="grow" placeholder="對方名字" autocomplete="off" aria-label="對方名字"></div>
-  <div class="row" style="margin-top:8px">${dirSel('id="bkDir" aria-label="誰讓誰"','them')}<input id="bkN" type="number" inputmode="numeric" min="0" value="" placeholder="0" style="width:72px;text-align:center" aria-label="桿數"><span>桿</span><span class="grow"></span><button class="pri" data-act="bkadd">儲存</button></div>${msg}`
-  :'<div class="mute">先在上面填你是誰。</div>'}</div>
+  ${me?`<div class="row"><select id="bkName" class="grow" aria-label="對方">${names.length?'<option value="">（選對方）</option>':''}${names.map(n=>`<option>${esc(n)}</option>`).join('')}<option value="__new" ${names.length?'':'selected'}>＋ 其他名字…</option></select></div>
+  <input id="bkNew" ${names.length?'hidden':''} placeholder="輸入新名字" autocomplete="off" enterkeyhint="done" style="width:100%;margin-top:8px" aria-label="新名字">
+  <div class="row" style="margin-top:8px">${dirSel('id="bkDir" aria-label="誰讓誰"','them')}<select id="bkN" class="nsel" aria-label="桿數">${nOpts(0)}</select><span>桿</span><span class="grow"></span><button class="pri" data-act="bkadd">儲存</button></div>${msg}`
+  :'<div class="mute">先在上面選你是誰。</div>'}</div>
   <div class="card"><h2>我的讓桿（${mine.length}）</h2>
   ${mine.length?mine.map(([k,v])=>{const [a,b]=k.split('|'),o=a===me?b:a,dir=v.n&&v.g===me?'me':'them';
-    return `<div class="row" style="padding:8px 0;border-top:1px solid var(--line)"><b class="grow">${esc(o)}</b>${dirSel(`data-bk="${esc(k)}" data-o="${esc(o)}" data-f="dir" aria-label="誰讓誰"`,dir)}<input type="number" inputmode="numeric" min="0" data-bk="${esc(k)}" data-o="${esc(o)}" data-f="n" value="${v.n}" style="width:60px;text-align:center" aria-label="桿數"><span>桿</span><button class="ghost" data-act="bkdel" data-k="${esc(k)}" aria-label="刪除">✕</button></div>`}).join('')
+    return `<div class="row" style="padding:8px 0;border-top:1px solid var(--line)"><b class="grow">${esc(o)}</b>${dirSel(`data-bk="${esc(k)}" data-o="${esc(o)}" data-f="dir" aria-label="誰讓誰"`,dir)}<select class="nsel" data-bk="${esc(k)}" data-o="${esc(o)}" data-f="n" aria-label="桿數">${nOpts(v.n)}</select><span>桿</span><button class="ghost" data-act="bkdel" data-k="${esc(k)}" aria-label="刪除">✕</button></div>`}).join('')
   :`<div class="mute">${me?'還沒有。用上面新增，或在「對抓」調讓桿數也會記在這裡。':'填了你是誰之後，這裡會列出別人讓你、你讓別人幾桿。'}</div>`}
   ${other.length?`<h2 style="margin-top:14px">其他人之間</h2>${other.map(([k,v])=>{const [a,b]=k.split('|'),o=v.g===a?b:a;return `<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span class="grow">${v.n?`${esc(v.g)} 讓 ${esc(o)} <b>${v.n}</b> 桿`:`${esc(a)} 和 ${esc(b)} 不讓`}</span><button class="ghost" data-act="bkdel" data-k="${esc(k)}" aria-label="刪除">✕</button></div>`}).join('')}`:''}
   <div class="mute" style="margin-top:10px">這裡一改，目前這場名字對得上的對抓組合會立刻跟著改，記分和結算的輸贏也馬上重算。之後新建的組合也會自動帶入。資料存在雲端，換手機登入同一個帳號也在。</div></div>`;
@@ -460,8 +493,10 @@ document.addEventListener('click',e=>{
 
 function render(){
   document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.tab));
-  document.getElementById('hsub').textContent=S.course?`${S.course} · ${courseSub().replace(/&amp;/g,'&')}`:'尚未選球場 · 到「設定」選擇';
-  document.getElementById('app').innerHTML=({setup:viewSetup,match:viewMatch,score:viewScore,result:viewResult,hist:viewHist,book:viewBook})[S.tab]();
+  document.getElementById('hsub').textContent=!S.active?'按「開始比賽」開始新的一場':S.course?`${S.course} · ${courseSub().replace(/&amp;/g,'&')}`:'尚未選球場 · 到「設定」選擇';
+  const gate=['match','score','result'].includes(S.tab)?(!S.active?`<div class="card" style="text-align:center"><div class="mute">還沒開始比賽</div><button class="pri" data-act="startgame" style="margin-top:10px;width:100%;padding:12px">開始比賽</button></div>`
+    :S.players.length<2?`<div class="card"><div class="mute">先到「設定」加入至少兩位球員。</div><button data-act="gosetup" style="margin-top:8px">去設定 ›</button></div>`:''):'';
+  document.getElementById('app').innerHTML=gate||({setup:viewSetup,match:viewMatch,score:viewScore,result:viewResult,hist:viewHist,book:viewBook})[S.tab]();
   save();syncBook();
 }
 // 讓桿記憶：用兩人的名字當鍵，記住誰讓誰幾桿；下次同名的人建立組合時自動帶入
@@ -471,7 +506,7 @@ function remember(m){S.book=S.book||{};
   else if(m.g!==m.r&&NM(m.g)&&NM(m.r))S.book[bkey(NM(m.g),NM(m.r))]={g:NM(m.g),n:m.n}}
 const recall=(a,b)=>(S.book||{})[bkey(NM(a),NM(b))];
 // 讓桿頁改了某兩人的讓桿，就馬上套用到目前這場已建立的對抓組合；回傳改到幾組
-function applyBook(k){const e=(S.book||{})[k];if(!e)return 0;let c=0;
+function applyBook(k){const e=(S.book||{})[k];if(!e)return 0;if(S.savedId)return -1;let c=0;
   S.matches.forEach(m=>{
     if(m.type==='team')m.mem.forEach(x=>{if(bkey(NM(m.solo),NM(x.id))!==k)return;x.n=e.n;x.rev=!!e.n&&e.g===NM(x.id);c++});
     else if(m.g!==m.r&&bkey(NM(m.g),NM(m.r))===k){if(e.n&&e.g===NM(m.r))[m.g,m.r]=[m.r,m.g];m.n=e.n;c++}});
@@ -480,38 +515,48 @@ const memOf=(solo,id)=>{const e=recall(solo,id);return {id,n:e?e.n:0,rev:!!e&&e.
 function hasMatch(a,b){return S.matches.some(m=>(m.g===a&&m.r===b)||(m.g===b&&m.r===a))}
 function addMatch(a,b){if(a===b||hasMatch(a,b))return;const e=recall(a,b),g=e&&e.g===NM(b)?b:a;S.matches.push({id:uid(),g,r:g===a?b:a,n:e?e.n:0,stake:S.stake})}
 
-document.getElementById('nav').addEventListener('click',e=>{const t=e.target.dataset.tab;if(t){S.tab=t;CL.msg='';CL.del='';render()}});
+document.getElementById('nav').addEventListener('click',e=>{const t=e.target.dataset.tab;if(t){S.tab=t;CL.msg='';CL.del='';CL.ng=false;CL.flash='';render()}});
 const app=document.getElementById('app');
 app.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;
   const a=el.dataset.act,id=el.dataset.id;
   if(a==='share'){openShare();return}
   if(a==='login'){openAuth();return}
-  if(a==='savernd'){saveRound();return}
+  if(a==='savernd'){CL.ng=false;CL.flash='';saveRound();return}
   if(a!=='rdel')CL.del='';
   if(a==='ropen'){CL.open=CL.open===id?'':id;render();return}
   if(a==='rdel'){if(CL.del!==id){CL.del=id;render();return}CL.del='';
     FBX.delRound(CL.user.uid,id).then(()=>{CL.rounds=CL.rounds.filter(r=>r.id!==id);if(S.savedId===id){S.savedId=null;S.savedTs=null}render()}).catch(e=>{CL.msg=ferr(e);render()});return}
-  if(a==='bkadd'){const o=$('bkName').value.trim(),n2=Math.max(0,Math.floor(+$('bkN').value)||0),dir=$('bkDir').value;
-    if(!o||o===CL.me){$('bkName').focus();return}
-    S.book=S.book||{};const k=bkey(CL.me,o);S.book[k]={g:dir==='me'?CL.me:o,n:n2};const c=applyBook(k);CL.msg=`已記住：${dir==='me'?`我讓 ${o}`:`${o} 讓我`} ${n2} 桿${c?'，已套用到目前的對抓':''}`;render();return}
+  if(a==='bkadd'){const sel=$('bkName').value,o=(sel==='__new'?$('bkNew').value:sel).trim(),n2=Math.max(0,Math.floor(+$('bkN').value)||0),dir=$('bkDir').value;
+    if(!o||o===CL.me){(sel==='__new'?$('bkNew'):$('bkName')).focus();return}addKnown(o);
+    S.book=S.book||{};const k=bkey(CL.me,o);S.book[k]={g:dir==='me'?CL.me:o,n:n2};const c=applyBook(k);CL.msg=`已記住：${dir==='me'?`我讓 ${o}`:`${o} 讓我`} ${n2} 桿${c>0?'，已套用到目前的對抓':c<0?'。目前這場已存進戰績，不會改到它':''}`;render();return}
   if(a==='bkdel'){delete S.book[el.dataset.k];render();return}
-  CL.msg='';
+  CL.msg='';if(a!=='newgame')CL.ng=false;if(a!=='newgame')CL.flash='';
   if(a!=='reset')S._rc=false;
   if(a==='addp')S.players.push({id:uid(),name:'球員 '+(S.players.length+1)});
-  else if(a==='delp'){if(S.players.length<=2)return;S.players=S.players.filter(p=>p.id!==id);S.matches=S.matches.filter(m=>m.type==='team'?m.solo!==id:(m.g!==id&&m.r!==id));S.matches.forEach(m=>{if(m.type==='team')m.mem=m.mem.filter(x=>x.id!==id)});delete S.scores[id]}
+  else if(a==='delp'){S.players=S.players.filter(p=>p.id!==id);S.matches=S.matches.filter(m=>m.type==='team'?m.solo!==id:(m.g!==id&&m.r!==id));S.matches.forEach(m=>{if(m.type==='team')m.mem=m.mem.filter(x=>x.id!==id)});delete S.scores[id]}
   else if(a==='pick'){const c=allCourses()[el.dataset.i];if(c)applyCourse(c)}
-  else if(a==='clear'){S.scores={};S.savedId=null;S.savedTs=null}
+  else if(a==='startgame'){S.active=true;S.scores={};S.savedId=null;S.savedTs=null;S.hole=0;S.tab='setup';Object.keys(S.book||{}).forEach(applyBook);window.scrollTo(0,0)}
+  else if(a==='addk'||a==='addnew'){const n=a==='addk'?el.dataset.k:$('newp').value.trim();if(!n){$('newp').focus();return}
+    if(!S.players.some(p=>p.name===n)){const pid=uid();S.players.push({id:pid,name:n});S.scores[pid]=S.scores[pid]||Array(18).fill(null)}addKnown(n)}
+  else if(a==='gomatch'){S.tab='match';window.scrollTo(0,0)}
+  else if(a==='gosetup'){S.tab='setup'}
+  else if(a==='newgame'){
+    const has=S.players.some(p=>S.holes.some((_,i)=>sc(p.id,i)!=null));
+    if(has&&!S.savedId&&!CL.ng){CL.ng=true;render();return}
+    CL.ng=false;S.active=false;S.scores={};S.savedId=null;S.savedTs=null;S.hole=0;
+    S.tab='setup';CL.flash='';window.scrollTo(0,0)}
+  else if(a==='goscore'){S.tab='score';S.hole=0;window.scrollTo(0,0)}
   else if(a==='clrbook')S.book={};
   else if(a==='savec'){const n=document.getElementById('cname').value.trim();if(!n)return;
     S.myCourses=(S.myCourses||[]).filter(c=>c.name!==n);S.myCourses.push({name:n,par:S.holes.map(h=>h.par),idx:S.holes.map(h=>h.idx)});S.course=n}
   else if(a==='delc'){S.myCourses=(S.myCourses||[]).filter(c=>c.name!==S.course);S.course=''}
-  else if(a==='reset'){if(S._rc){const mc=S.myCourses,bk=S.book;S=defaults();S.myCourses=mc;S.book=bk;S.tab='setup'}else S._rc=true}
+  else if(a==='reset'){if(S._rc){const mc=S.myCourses,bk=S.book;const kw=S.known;S=defaults();S.myCourses=mc;S.book=bk;S.known=kw;S.tab='setup'}else S._rc=true}
   else if(a==='allpairs'){for(let i=0;i<S.players.length;i++)for(let j=i+1;j<S.players.length;j++)addMatch(S.players[i].id,S.players[j].id)}
   else if(a==='onevs'){const b=document.getElementById('banker').value;S.players.forEach(p=>addMatch(b,p.id))}
   else if(a==='oneteam'){const b=document.getElementById('banker').value;S.matches.push({id:uid(),type:'team',solo:b,mem:S.players.filter(p=>p.id!==b).map(p=>memOf(b,p.id)),stake:S.stake,share:false})}
   else if(a==='tdir'){const e=S.matches.find(m=>m.id===id).mem.find(x=>x.id===el.dataset.mid);e.rev=!e.rev;remember(S.matches.find(m=>m.id===id))}
-  else if(a==='addm'){const p=S.players;S.matches.push({id:uid(),g:p[0].id,r:p[1].id,n:0,stake:S.stake})}
+  else if(a==='addm'){const p=S.players;if(p.length<2)return;S.matches.push({id:uid(),g:p[0].id,r:p[1].id,n:0,stake:S.stake})}
   else if(a==='delm')S.matches=S.matches.filter(m=>m.id!==id);
   else if(a==='swap'){const m=S.matches.find(m=>m.id===id);[m.g,m.r]=[m.r,m.g];remember(m)}
   else if(a==='prev')S.hole=(S.hole+17)%18;
@@ -533,7 +578,7 @@ app.addEventListener('input',e=>{
   else if(t.id==='carry')S.carry=t.checked;
   else if(t.id==='banker')S.banker=t.value;
   else if(t.id==='cname')return;
-  else if(t.id==='meIn'||t.id==='bkName'||t.id==='bkN'||t.id==='bkDir')return;
+  else if(t.id==='meIn'||t.id==='bkName'||t.id==='bkN'||t.id==='bkDir'||t.id==='bkNew'||t.id==='newp')return;
   else if(d.bk){if(!S.book[d.bk])return;const row=t.closest('.row'),dir=row.querySelector('[data-f=dir]').value,n2=Math.max(0,Math.floor(+row.querySelector('[data-f=n]').value)||0);
     S.book[d.bk]={g:dir==='me'?CL.me:d.o,n:n2};applyBook(d.bk);save();syncBook();return}
   else if(t.id==='cq'){const l=document.getElementById('clist');l.innerHTML=courseList(t.value);l.hidden=false;return}
@@ -547,15 +592,19 @@ app.addEventListener('input',e=>{
     if(d.f==='n'||d.f==='mn')remember(m)}
   save();
 });
+app.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='newp'){e.preventDefault();document.querySelector('[data-act=addnew]').click()}else if(e.target.id==='bkNew'){e.preventDefault();document.querySelector('[data-act=bkadd]').click()}});
+app.addEventListener('toggle',e=>{if(e.target.id==='holesD')CL.ho=e.target.open},true);
 app.addEventListener('focusin',e=>{if(e.target.id==='cq'){const l=document.getElementById('clist');l.innerHTML=courseList(e.target.value);l.hidden=false}});
 app.addEventListener('change',e=>{
-  if(e.target.id==='meIn'){CL.me=e.target.value.trim();CL.msg='';if(CL.user)FBX.putMeta(CL.user.uid,'profile',{me:CL.me}).catch(()=>{});render();return}
-  if(e.target.id==='bkDir')return;
+  if(e.target.id==='meIn'){CL.me=e.target.value.trim();CL.msg='';addKnown(CL.me);saveProfile();render();return}
+  if(e.target.id==='bkName'){const nw=$('bkNew');if(nw){nw.hidden=e.target.value!=='__new';if(!nw.hidden)nw.focus()}return}
+  if(e.target.id==='bkDir'||e.target.id==='bkN')return;
   if(e.target.matches('select,[data-idx],[data-par],[type=checkbox],[data-bk]'))render()});
 
 function start(d){
   S=(d&&d.players)?d:(load()||defaults());
-  if(!S.players||S.players.length<2||!S.holes||S.holes.length!==18)S=defaults();
+  if(!Array.isArray(S.players)||!S.holes||S.holes.length!==18)S=defaults();
+  if(S.active===undefined)S.active=Object.values(S.scores||{}).some(a=>a&&a.some(v=>v!=null));
   S._rc=false;render();
 }
 window.claude?.hot?.snapshot?.(()=>S);
