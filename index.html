@@ -239,7 +239,7 @@ function calc(m){
     if(a==null||b==null){hs.push({st,r:null});continue}
     const p=pairPts(a,b,0,st,S.holes[h].par); // >0 讓桿方贏
     if(p===0){t++;if(S.carry)carry++;hs.push({st,r:0});continue}
-    const u=Math.abs(p)+carry;carry=0;
+    const u=Math.abs(p)*(carry+1);carry=0; // 平手累積：前面平幾洞，這洞分數就乘幾倍再加一（平 1 洞 ×2、平 2 洞 ×3）
     if(p>0){w++;net+=u}else{l++;net-=u}
     hs.push({st,r:p>0?1:-1,u});
   }
@@ -257,7 +257,7 @@ function calcTeam(m){
     // 每位隊員對「一」的結果，>0 = 該隊員贏幾分
     const best=Math.max(...m.mem.map((x,i)=>{const s=strokesOn(S.holes[h].idx,x.n);return pairPts(bs[i],a,x.rev?0:s,x.rev?s:0,par)}));
     if(best===0){t++;if(S.carry)carry++;hs.push({st,r:0});continue}
-    const u=Math.abs(best)+carry;carry=0;
+    const u=Math.abs(best)*(carry+1);carry=0;
     if(best<0){w++;net+=u}else{l++;net-=u}
     hs.push({st,r:best<0?1:-1,u});
   }
@@ -276,7 +276,7 @@ function saveProfile(){if(CL.user&&window.FBX)FBX.putMeta(CL.user.uid,'profile',
 function meField(){const kn=knownNames();if(CL.me&&!kn.includes(CL.me))kn.unshift(CL.me);
   return kn.length?`<select id="meIn" class="grow" aria-label="我的名字"><option value="">（選你的名字）</option>${kn.map(n=>`<option ${n===CL.me?'selected':''}>${esc(n)}</option>`).join('')}</select>`
     :`<input id="meIn" class="grow" placeholder="你的名字" autocomplete="off" aria-label="我的名字">`}
-const APPV='12/22 00:20';
+const APPV='12/22 00:30';
 function viewHome(){
   const d=new Date(),wk='日一二三四五六'[d.getDay()];
   const me=CL.me;let kpi='';
@@ -312,6 +312,7 @@ function viewSetup(){
   <div class="card"><h2>規則</h2>
   <div class="row"><span class="grow">每洞預設金額</span><input id="stake" type="number" inputmode="numeric" style="width:100px;text-align:right" value="${S.stake}"></div>
   <label class="row" style="margin-top:10px"><input type="checkbox" id="carry" ${S.carry?'checked':''} style="width:20px;height:20px"><span>平手累積到下一洞</span></label>
+  ${S.carry?'<div class="mute" style="margin:4px 0 0 28px">平手的洞累積到下一個分出輸贏的洞，分數乘倍：平 1 洞 ×2、連平 2 洞 ×3。例：平一洞後打小鳥贏 = 2 × 2 = 4 分。</div>':''}
   <label class="row" style="margin-top:12px"><input type="checkbox" id="bon" ${S.bonus.on?'checked':''} style="width:20px;height:20px"><span>贏洞時打出小鳥以上加分</span></label>
   ${S.bonus.on?`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 24px;margin-top:8px">${[['b','小鳥',S.bonus.b,'sB'],['e','五桿洞老鷹',S.bonus.e,'sE'],['e4','四桿洞老鷹',S.bonus.e4??5,'sE'],['a','信天翁',S.bonus.a??7,'sA'],['h','一桿進洞',S.bonus.h,'sA']].map(([k,t,v,c])=>`<div class="row" style="gap:10px"><i class="mk ${c}" style="min-width:14px;width:14px;height:14px;padding:0"></i><span class="grow">${t}</span><select class="nsel" data-bon="${k}" aria-label="${t}分數">${nOpts(v)}</select><span>分</span></div>`).join('')}</div>
   <div class="mute" style="margin-top:6px">一般贏一洞 1 分，贏方實際打出小鳥、老鷹、一桿進洞就照上面的分數算，有讓桿也一樣。只有讓的桿剛好讓成淨桿平手時，讓桿方拿「分數 − 讓的桿數」：例如你讓對方一桿，你小鳥、他 par，你贏 2−1＝1 分。一打多也一樣。</div>`:''}</div>
