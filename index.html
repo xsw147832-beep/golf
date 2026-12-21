@@ -359,6 +359,7 @@ const inLine=/\bLine\//i.test(navigator.userAgent);
 const ymd=d=>{d=d||new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 window.onCloudFail=()=>{CL.st='off';if(S)render();authView()};
 window.onAuth=async u=>{
+  if(u?.email)try{localStorage.setItem('golf-last-email',u.email)}catch(e){}
   CL.st='ok';CL.user=u;CL.bookLoaded=false;CL.rounds=null;CL.me='';CL.msg='';if(u)$('adlg').classList.remove('on');if(S)render();authView();
   if(!u)return;
   try{
@@ -366,7 +367,7 @@ window.onAuth=async u=>{
     if(CL.user!==u)return;
     CL.rounds=rs;CL.me=pf?.me||'';S.known=[...new Set([...(S.known||[]),...(pf?.known||[])])];
     // 手機上有還沒傳上雲端的修改就以手機為準（下面會補傳），否則用雲端的版本
-    if(bk&&!S.bookDirty)S.book=bk.book||{};CL.bookSent=bk?JSON.stringify(bk.book||{}):'';CL.bookPending='';CL.bookLoaded=true;
+    if(bk&&!S.bookDirty)S.book=bk.book||{};CL.bookSent=bk?JSON.stringify(bk.book||{}):'{}';CL.bookPending='';CL.bookLoaded=true;
   }catch(e){CL.rounds=[];CL.msg=ferr(e)}
   if(S)render();
 };
@@ -478,17 +479,21 @@ function authView(){
   if(CL.user){bx.innerHTML=`<h2>帳號</h2><div>已登入：<b>${esc(CL.user.email||CL.user.displayName||'')}</b></div>
     <div class="btns"><button id="aOut">登出</button><button class="pri" id="aClose">關閉</button></div>`;return}
   bx.innerHTML=`<h2>登入／註冊</h2>
-  <input id="aEm" type="email" autocomplete="email" placeholder="email" style="width:100%;margin-bottom:8px" aria-label="email">
-  <input id="aPw" type="password" autocomplete="current-password" placeholder="密碼（至少 6 個字）" style="width:100%" aria-label="密碼">
-  <div class="btns"><button class="pri" id="aIn">登入</button><button id="aUp">註冊新帳號</button></div>
-  <button class="ghost" id="aRe" style="margin-top:6px;padding-left:0">忘記密碼？</button>
+  <form id="aForm" method="post" action="#" autocomplete="on">
+  <input id="aEm" name="email" type="email" autocomplete="username email" inputmode="email" placeholder="email" value="${esc(lastEmail())}" style="width:100%;margin-bottom:8px" aria-label="email">
+  <input id="aPw" name="password" type="password" autocomplete="current-password" placeholder="密碼（至少 6 個字）" style="width:100%" aria-label="密碼">
+  <div class="btns"><button type="submit" class="pri" id="aIn">登入</button><button type="button" id="aUp">註冊新帳號</button></div></form>
+  <button type="button" class="ghost" id="aRe" style="margin-top:6px;padding-left:0">忘記密碼？</button>
+  <div class="mute" style="font-size:13px">登入一次之後會一直保持登入，除非按登出。</div>
   <div style="border-top:1px solid var(--line);margin:10px 0;padding-top:10px">
   <button id="aG" style="width:100%">用 Google 帳號登入</button>
   ${inLine?'<div class="mute" style="margin-top:6px">在 LINE 裡不能用 Google 登入，請按右上角「用預設瀏覽器開啟」，或改用 email 登入。</div>':''}</div>
   <div id="aMsg" class="warn" role="status"></div>
   <div class="btns"><button class="ghost" id="aClose">取消</button></div>`;
 }
-function openAuth(){$('adlg').classList.add('on');authView()}
+const lastEmail=()=>{try{return localStorage.getItem('golf-last-email')||''}catch(e){return ''}};
+function openAuth(){$('adlg').classList.add('on');authView();const e=$('aEm'),p=$('aPw');if(e&&p)(e.value?p:e).focus()}
+document.addEventListener('submit',e=>{if(e.target.id!=='aForm')return;e.preventDefault();if(!window.FBX)return;authDo(()=>FBX.signIn($('aEm').value.trim(),$('aPw').value))});
 async function authDo(fn,ok){const m=$('aMsg');if(m){m.style.color='';m.textContent='處理中…'}
   try{await fn();if(ok&&m){m.style.color='var(--win)';m.textContent=ok}}catch(e){if(e?.code==='auth/popup-closed-by-user'||e?.code==='auth/cancelled-popup-request'){if(m)m.textContent='';return}if($('aMsg'))$('aMsg').textContent=ferr(e)}}
 document.addEventListener('click',e=>{
@@ -496,8 +501,7 @@ document.addEventListener('click',e=>{
   if(id==='acct'){openAuth();return}
   if(id==='adlg'||id==='aClose'){$('adlg').classList.remove('on');return}
   if(!window.FBX)return;const em=()=>$('aEm').value.trim(),pw=()=>$('aPw').value;
-  if(id==='aIn')authDo(()=>FBX.signIn(em(),pw()));
-  else if(id==='aUp')authDo(()=>FBX.signUp(em(),pw()));
+  if(id==='aUp')authDo(()=>FBX.signUp(em(),pw()));
   else if(id==='aRe'){if(!em()){$('aMsg').textContent='先在上面填 email，再按忘記密碼';return}authDo(()=>FBX.reset(em()),'重設密碼的信已寄出，請到信箱收信（也看看垃圾郵件）')}
   else if(id==='aG')authDo(()=>FBX.google());
   else if(id==='aOut')FBX.signOut();
