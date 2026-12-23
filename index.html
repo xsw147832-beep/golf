@@ -138,6 +138,7 @@ select.nsel{flex:none;width:76px;text-align:center;text-align-last:center;font-f
 .step:first-child{border-top:0}
 .step .who{font-weight:600}
 .step .who .num{display:block;font-size:15px;font-weight:600}
+.step .who .hvl{font-family:var(--fn);font-size:11px;font-weight:500;color:var(--mute);margin-right:5px;letter-spacing:.04em}
 .step button{width:46px;height:46px;min-height:46px;font-size:22px;padding:0;border-radius:50%;color:var(--ink2)}
 .step .v{width:58px;display:grid;place-items:center}
 .tag{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--green2);white-space:nowrap}
@@ -161,7 +162,12 @@ details summary{list-style:none;cursor:pointer}details summary::-webkit-details-
 details summary::before{content:"";display:inline-block;width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);margin:0 8px 2px 2px;transition:transform .15s}
 details[open] summary::before{transform:rotate(45deg)}
 .live{border-top:1px solid var(--line2);margin-top:10px;padding-top:10px;font-size:14px}.live .row{padding:3px 0}
-.tw{overflow-x:auto;margin:0 -16px;padding:0 16px;-webkit-overflow-scrolling:touch}
+.lvh{font-size:12px;letter-spacing:.08em;color:var(--brass);font-weight:600;margin-bottom:6px}
+.lv{display:grid;grid-template-columns:max-content auto max-content minmax(0,1fr);column-gap:8px;row-gap:8px;align-items:baseline}
+.lv .la,.lv .lb{white-space:nowrap}.lv .la{text-align:right}.lv .lb{text-align:left}.lv .vs{font-family:var(--fd);font-weight:700;font-size:13px;letter-spacing:.04em;color:var(--brass)}.lv>span:last-child,.lv .num{text-align:right}.lv .nw{white-space:nowrap}
+/* 記分卡左右滑：捲動區貼齊卡片邊緣（不留內距），固定的名字欄才會從最左邊整個蓋住捲過去的格子 */
+.tw{overflow-x:auto;margin:0 -16px;padding:0;-webkit-overflow-scrolling:touch}
+.tw th:first-child,.tw td:first-child{padding-left:16px;z-index:1}.tw th:last-child,.tw td:last-child{padding-right:16px}
 table{border-collapse:collapse;font-size:14px;white-space:nowrap}
 td,th{padding:6px 6px;text-align:center;border-bottom:1px solid var(--line2);font-family:var(--fd);font-variant-numeric:tabular-nums}
 th{font-weight:600;color:var(--mute);font-size:13px}
@@ -169,6 +175,7 @@ th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:
 table.sc tr:first-child th{background:var(--band);color:var(--bandInk);font-weight:600}
 table.sc tr:first-child th.cur{background:var(--brass);color:#fff}
 table.sc td{padding:5px 3px;min-width:30px}
+table.sc td.tp{font-family:var(--fd);line-height:1.1;min-width:40px}table.sc td.tp b{font-size:16px}table.sc td.tp b.un{color:var(--birdie)}table.sc td.tp b.ov{color:var(--bogey)}
 table.sc .mk{font-size:15px}
 td.cur{background:var(--green2)}
 .tot{display:flex;justify-content:space-between;align-items:baseline;padding:12px 0;border-top:1px solid var(--line2);font-size:17px}
@@ -228,6 +235,71 @@ a.btn[hidden]{display:none}
 </div></div>
 <div id="a2hs" role="dialog" aria-modal="true" aria-label="加到主畫面"><div class="box" id="a2hsBox"></div></div>
 <div id="adlg" role="dialog" aria-modal="true" aria-label="登入"><div class="box" id="authBox"></div></div>
+<div id="cel" role="dialog" aria-modal="true" aria-label="恭喜"></div>
+<style>
+/* 好球恭喜動畫：小鳥 < 老鷹 < 信天翁 < 一桿進洞，越難越華麗 */
+#cel{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(4,18,13,.74);-webkit-user-select:none;user-select:none;overflow:hidden}
+#cel.on{display:flex;animation:cIn .3s ease}
+@keyframes cIn{from{opacity:0}}
+#cel .cbox{position:relative;width:min(86vw,340px);padding:22px 20px 20px;border-radius:22px;text-align:center;color:#f3efe4;overflow:hidden;
+  background:radial-gradient(120% 75% at 50% 30%,#18503b 0%,#0c3a2a 58%,#082b1f 100%);box-shadow:0 0 0 1px rgba(201,169,106,.45),0 24px 60px rgba(0,0,0,.5);
+  animation:cPop .55s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes cPop{from{opacity:0;transform:scale(.82) translateY(16px)}}
+#cel .art{position:relative;display:block;width:100%;height:auto;max-height:42vh;margin:0 auto}
+#cel .ct{position:relative;margin-top:6px;font-size:34px;font-weight:700;letter-spacing:.2em;text-indent:.2em;line-height:1.15;animation:cUp .6s ease .25s both}
+#cel .ce{position:relative;font-family:var(--fd);font-weight:600;font-size:12.5px;letter-spacing:.46em;text-indent:.46em;color:#c9a96a;margin-top:4px;animation:cUp .6s ease .35s both}
+#cel .cn{position:relative;margin-top:14px;font-size:16px;color:rgba(243,239,228,.8);animation:cUp .6s ease .45s both}
+#cel .cn b{display:block;margin-top:2px;font-size:24px;color:#f3efe4;letter-spacing:.06em}
+#cel .cd{position:relative;margin-top:8px;font-family:var(--fd);font-size:13px;letter-spacing:.08em;color:rgba(243,239,228,.55);animation:cUp .6s ease .55s both}
+#cel .chint{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:12px;color:rgba(243,239,228,.45);letter-spacing:.1em}
+@keyframes cUp{from{opacity:0;transform:translateY(8px)}}
+.cgold{background:linear-gradient(100deg,#a3824a 0%,#e9d6a4 30%,#fff6dc 42%,#c9a96a 55%,#a3824a 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:cUp .6s ease .25s both,cShine 2.4s linear .6s infinite}
+@keyframes cShine{from{background-position:120% 0}to{background-position:-100% 0}}
+#cel .crays{position:absolute;left:50%;top:34%;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;opacity:0;
+  background:repeating-conic-gradient(from 0deg,rgba(201,169,106,.16) 0 6deg,transparent 6deg 18deg);
+  -webkit-mask:radial-gradient(circle,#000 18%,transparent 62%);mask:radial-gradient(circle,#000 18%,transparent 62%);animation:cRayIn .8s ease .1s forwards,cSpin 16s linear infinite}
+@keyframes cRayIn{to{opacity:1}}@keyframes cSpin{to{transform:rotate(360deg)}}
+#cel .fx{position:absolute;inset:0;pointer-events:none}
+#cel .fx i{position:absolute;left:var(--x,50%);top:var(--y,34%);width:var(--s,6px);height:var(--s,6px);border-radius:50%;background:var(--c,#e9d6a4);opacity:0;
+  animation:cBurst var(--t,1.1s) cubic-bezier(.15,.7,.3,1) var(--d,0s) forwards;box-shadow:0 0 6px var(--c,#e9d6a4)}
+@keyframes cBurst{0%{opacity:1;transform:translate(-50%,-50%) scale(.4)}70%{opacity:.9}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1)}}
+#cel .fx b{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);opacity:0;background:#f3e3b6;
+  clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:cTw 1.4s ease-in-out var(--d) infinite}
+@keyframes cTw{0%,100%{opacity:0;transform:scale(.3) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+#cel .cf{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#cel .cf i{position:absolute;top:-6%;left:var(--x);width:7px;height:13px;background:var(--c);border-radius:1px;opacity:.95;animation:cFall var(--t) linear var(--d) forwards}
+@keyframes cFall{from{transform:translateY(0) rotate(0)}to{transform:translateY(112vh) rotate(var(--r))}}
+/* 小鳥：從左邊跳兩下落在洞口，旗子飄 */
+#cel .bird{animation:bHop 1.1s cubic-bezier(.3,.8,.4,1) .15s both}
+@keyframes bHop{0%{opacity:0;transform:translate(-70px,-6px)}30%{opacity:1;transform:translate(-40px,-26px)}55%{transform:translate(-20px,0)}75%{transform:translate(-8px,-12px)}100%{transform:translate(0,0)}}
+#cel .bhead{transform-box:fill-box;transform-origin:30% 80%;animation:bBob 1.6s ease-in-out 1.4s infinite}
+@keyframes bBob{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-12deg)}85%{transform:rotate(4deg)}}
+#cel .flg{transform-box:fill-box;transform-origin:0 50%;animation:fWave 1.6s ease-in-out infinite}
+@keyframes fWave{0%,100%{transform:scaleX(1) skewY(0)}50%{transform:scaleX(.88) skewY(-4deg)}}
+/* 老鷹：從右上俯衝進來，展翅盤旋 */
+#cel .eagle{transform-box:view-box;transform-origin:110px 70px;animation:eDive 1s cubic-bezier(.2,.8,.3,1) .1s both,eHover 2.4s ease-in-out 1.1s infinite}
+@keyframes eDive{from{opacity:0;transform:translate(90px,-80px) scale(.35) rotate(-14deg)}to{opacity:1;transform:none}}
+@keyframes eHover{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+#cel .ewing{transform-box:view-box;transform-origin:110px 60px;animation:eFlap 1.2s ease-in-out 1.1s infinite}
+@keyframes eFlap{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.82)}}
+/* 信天翁：從左邊滑翔過海面，後面畫出等高線 */
+#cel .alb{animation:aGlide 1.6s cubic-bezier(.25,.8,.3,1) .1s both,aFloat 3s ease-in-out 1.7s infinite}
+@keyframes aGlide{from{opacity:0;transform:translate(-150px,24px) rotate(6deg)}to{opacity:1;transform:none}}
+@keyframes aFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-5px) rotate(-1.5deg)}}
+#cel .sea path{stroke-dasharray:300;stroke-dashoffset:300;animation:aSea 1.8s ease forwards}
+#cel .sea path:nth-child(2){animation-delay:.2s}#cel .sea path:nth-child(3){animation-delay:.4s}
+@keyframes aSea{to{stroke-dashoffset:0}}
+/* 一桿進洞：球劃一道弧落進洞，洞口發光、煙火、彩帶 */
+#cel .ball{animation:hBall 1.15s cubic-bezier(.45,0,.6,1) .2s both}
+@keyframes hBall{0%{transform:translate(-120px,-120px) scale(1.25)}55%{transform:translate(-26px,-40px) scale(1.05)}82%{transform:translate(-4px,-2px) scale(.95)}92%{transform:translate(0,2px) scale(.7);opacity:1}100%{transform:translate(0,6px) scale(.4);opacity:0}}
+#cel .ring{transform-box:fill-box;transform-origin:50% 50%;opacity:0;animation:hRing 1.2s ease-out 1.3s both}
+#cel .ring2{animation-delay:1.55s}
+@keyframes hRing{0%{opacity:.9;transform:scale(.2)}100%{opacity:0;transform:scale(2.6)}}
+#cel.lv4 .cbox{background:radial-gradient(120% 80% at 50% 30%,#245c45 0%,#0c3a2a 55%,#05231a 100%);box-shadow:0 0 0 1.5px #c9a96a,0 0 50px rgba(201,169,106,.35),0 24px 60px rgba(0,0,0,.5)}
+#cel.lv4 .ct{font-size:38px}
+#cel.lv3 .cbox{box-shadow:0 0 0 1.5px rgba(201,169,106,.8),0 0 36px rgba(201,169,106,.22),0 24px 60px rgba(0,0,0,.5)}
+@media (prefers-reduced-motion:reduce){#cel *,#cel .cbox{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
+</style>
 <script>
 const PARS=[4,4,3,5,4,4,3,4,5,4,4,3,5,4,4,3,4,5];
 const KEY='golf-zhua-v1';
@@ -353,7 +425,7 @@ function saveProfile(){if(CL.user&&window.FBX)FBX.putMeta(CL.user.uid,'profile',
 function meField(){const kn=knownNames();if(CL.me&&!kn.includes(CL.me))kn.unshift(CL.me);
   return kn.length?`<select id="meIn" class="grow" aria-label="我的名字"><option value="">（選你的名字）</option>${kn.map(n=>`<option ${n===CL.me?'selected':''}>${esc(n)}</option>`).join('')}</select>`
     :`<input id="meIn" class="grow" placeholder="你的名字" autocomplete="off" aria-label="我的名字">`}
-const APPV='12/22 12:10';
+const APPV='12/23 21:00';
 function viewHome(){
   const d=new Date(),wk='日一二三四五六'[d.getDay()];
   const me=CL.me;let kpi='';
@@ -448,19 +520,20 @@ function viewScore(){
   const gets=S.matches.filter(m=>!m.type&&strokesOn(H.idx,m.n)>0&&m.g!==m.r).map(m=>`${nm(m.g)}→${nm(m.r)} ${strokesOn(H.idx,m.n)}桿`)
     .concat(...S.matches.filter(m=>m.type==='team').map(m=>m.mem.filter(x=>strokesOn(H.idx,x.n)>0).map(x=>`${x.rev?nm(x.id):nm(m.solo)}→${x.rev?nm(m.solo):nm(x.id)} ${strokesOn(H.idx,x.n)}桿（一打多）`)))
     .concat(...S.matches.filter(m=>m.type==='duo'&&validDuo(m)).map(m=>[...m.a,...m.b].filter(id=>strokesOn(H.idx,(m.st||{})[id]||0)>0).map(id=>`${nm(id)} 被讓 ${strokesOn(H.idx,m.st[id])}桿（2打2）`)));
-  const sm=summary(),tv={};sm.tot.forEach(x=>tv[x.id]=x.v);
+  const sm=summary(),hv=holeMoney(h);
   return `<div class="card"><div class="hole-head"><button data-act="prev" aria-label="上一洞">‹</button>
   <div style="text-align:center"><div class="big"><small>第</small>${h+1}<small>洞</small></div><div class="sub"><span>Par<b>${H.par}</b></span><span>難度<b>${H.idx}</b></span></div></div>
   <button data-act="next" aria-label="下一洞">›</button></div>
   ${gets.length?`<div class="gets"><b>本洞讓桿</b>　${gets.join('、')}</div>`:''}
-  <div style="margin-top:10px">${S.players.map(p=>{const v=sc(p.id,h);return `<div class="step"><span class="grow who">${esc(p.name)}${sm.lines.length?`<span class="num ${cls(tv[p.id])}">${money(tv[p.id])||'0'}</span>`:''}</span>
+  <div style="margin-top:10px">${S.players.map(p=>{const v=sc(p.id,h);return `<div class="step"><span class="grow who">${esc(p.name)}${sm.lines.length?`<span class="num ${cls(Math.round(hv[p.id]||0))}"><small class="hvl">本洞</small>${hv[p.id]==null?'–':money(Math.round(hv[p.id]))||'0'}</span>`:''}</span>
   ${v!=null&&v!==H.par?`<span class="tag ${sclass(v,H.par)}">${badge(v,H.par)}</span>`:''}
   <button data-act="dec" data-id="${p.id}" aria-label="減一桿">−</button><span class="v"><span class="mk lg ${sclass(v,H.par)}">${v??'–'}</span></span><button data-act="inc" data-id="${p.id}" aria-label="加一桿">＋</button></div>`}).join('')}</div>
-  ${sm.lines.length?`<div class="live">${sm.lines.map(l=>`<div class="row"><span class="grow">${esc(l.s)}</span><span class="num ${l.net?'':'mute'}">${l.net?`${esc(l.net>0?l.a:l.b)} 贏 ${Math.abs(l.net)} ${l.u||'洞'} · ${Math.abs(l.amt).toLocaleString()}`:'平手'}</span></div>`).join('')}</div>`:'<div class="mute" style="margin-top:8px">到「抓球設置」建立組合後，這裡會即時顯示輸贏。</div>'}</div>
-  ${S.players.length&&S.players.every(p=>S.holes.every((_,i)=>sc(p.id,i)!=null))?'<button class="wide pri" data-act="gotab" data-t="result">看結算 ›</button>':''}
-  <div class="card"><h2>記分卡</h2><div class="tw"><table class="sc"><tr><th>洞</th>${S.holes.map((_,i)=>`<th class="${i===h?'cur':''}" data-act="goto" data-h="${i}">${i+1}</th>`).join('')}<th>總</th></tr>
-  <tr class="mute"><td>Par</td>${S.holes.map((x,i)=>`<td class="${i===h?'cur':''}">${x.par}</td>`).join('')}<td>${S.holes.reduce((a,x)=>a+x.par,0)}</td></tr>
-  ${S.players.map(p=>`<tr><td>${esc(p.name)}</td>${S.holes.map((_,i)=>`<td class="${i===h?'cur':''}" data-act="goto" data-h="${i}"><span class="mk ${sclass(sc(p.id,i),S.holes[i].par)}">${sc(p.id,i)??'·'}</span></td>`).join('')}<td class="num"><b>${S.holes.reduce((a,_,i)=>a+(sc(p.id,i)||0),0)||'·'}</b></td></tr>`).join('')}
+  ${S.players.length?`<button class="pri wide" data-act="confirm" style="margin:14px 0 4px">${h<17?'確定，下一洞 ›':'確定，看結算 ›'}</button>${CL.cmsg?`<div class="warn" style="text-align:center">${esc(CL.cmsg)}</div>`:''}`:''}
+  ${sm.lines.length?`<div class="live"><div class="lvh">本場輸贏</div><div class="lv">${sm.lines.map(l=>`<span class="la">${l.pa.map(id=>`<span class="nw">${nm(id)}</span>`).join('、')}</span><b class="vs">vs.</b><span class="lb">${l.pb.map(id=>`<span class="nw">${nm(id)}</span>`).join('、')}</span>${liveTxt(l)}`).join('')}</div></div>`:'<div class="mute" style="margin-top:8px">到「抓球設置」建立組合後，這裡會即時顯示輸贏。</div>'}</div>
+  ${h<17&&S.players.length&&S.players.every(p=>S.holes.every((_,i)=>sc(p.id,i)!=null))?'<button class="wide pri" data-act="gotab" data-t="result">看結算 ›</button>':''}
+  <div class="card"><h2>記分卡</h2><div class="tw"><table class="sc"><tr><th>洞</th>${S.holes.map((_,i)=>`<th class="${i===h?'cur':''}" data-act="goto" data-h="${i}">${i+1}</th>`).join('')}<th>總</th><th>成績</th></tr>
+  <tr class="mute"><td>Par</td>${S.holes.map((x,i)=>`<td class="${i===h?'cur':''}">${x.par}</td>`).join('')}<td>${S.holes.reduce((a,x)=>a+x.par,0)}</td><td></td></tr>
+  ${S.players.map(p=>`<tr><td>${esc(p.name)}</td>${S.holes.map((_,i)=>`<td class="${i===h?'cur':''}" data-act="goto" data-h="${i}"><span class="mk ${sclass(sc(p.id,i),S.holes[i].par)}">${sc(p.id,i)??'·'}</span></td>`).join('')}<td class="num"><b>${S.holes.reduce((a,_,i)=>a+(sc(p.id,i)||0),0)||'·'}</b></td>${toParCell(p.id)}</tr>`).join('')}
   </table></div><div class="legend"><span><i class="mk sA"></i>一桿進洞／信天翁</span><span><i class="mk sE"></i>老鷹</span><span><i class="mk sB"></i>小鳥</span><span><i class="mk sG"></i>柏忌</span><span><i class="mk sD"></i>雙柏忌以上</span></div></div>`;
 }
 
@@ -507,18 +580,105 @@ function viewResult(){
     <div class="mute" style="margin-top:6px">綠 = 甲隊（${A}）贏，紅 = 乙隊（${B}）贏。四個人該洞都有桿數才會算。</div></div>`}).join('')}`;
 }
 
+// ---- 好球恭喜：按「確定」時，這洞有人打出小鳥以上就先恭喜再到下一洞 ----
+const CELV={1:{t:'小鳥',e:'BIRDIE',ms:2800},2:{t:'老鷹',e:'EAGLE',ms:3400},3:{t:'信天翁',e:'ALBATROSS',ms:3800},4:{t:'一桿進洞',e:'HOLE IN ONE',ms:5200}};
+const celLevel=(v,par)=>v==null?0:v===1?4:v-par<=-3?3:v-par===-2?2:v-par===-1?1:0;
+const GRN='<g fill="none" stroke="#b8975a"><ellipse cx="CX" cy="CY" rx="78" ry="15" stroke-opacity=".22"/><ellipse cx="CX" cy="CY" rx="54" ry="10.5" stroke-opacity=".35"/><ellipse cx="CX" cy="CY" rx="30" ry="6" stroke-opacity=".5"/></g>';
+const grn=(cx,cy)=>GRN.replace(/CX/g,cx).replace(/CY/g,cy);
+const CELART={
+  1:`<svg class="art" viewBox="0 0 200 150" aria-hidden="true">${grn(118,126)}
+    <ellipse cx="118" cy="126" rx="12" ry="3.4" fill="#04190f"/>
+    <path d="M118 125V24" stroke="#e7dcc3" stroke-width="2" stroke-linecap="round"/><path class="flg" d="M119 25l30 10.5-30 10.5z" fill="#c9a96a"/>
+    <g transform="translate(55 93)"><g class="bird">
+      <path d="M27 27L26 33M32 26L33.5 33" stroke="#c9a96a" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M0 17L12 16C16 9 24 7 31 8C35 9 38 12 40 15C42 21 38 26 30 27C23 28 16 25 12 21L1 23Z" fill="#f3efe4"/>
+      <path d="M15 14C22 9 31 10 35 17C29 20 21 20 15 14Z" fill="#c9a96a"/>
+      <g class="bhead"><path d="M29 9C31 3 37 1 41 3C44.5 5 45 8 44 10L50 11.5L44 13C42 16 38 17 35 16Z" fill="#f3efe4"/><circle cx="41" cy="6.6" r="1.3" fill="#0c3a2a"/></g>
+    </g></g></svg>`,
+  2:`<svg class="art" viewBox="0 0 220 150" aria-hidden="true"><defs><linearGradient id="cgE" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9d6a4"/><stop offset="1" stop-color="#a3824a"/></linearGradient></defs>
+    <g class="eagle"><g transform="translate(10 14)">
+      <g class="ewing" fill="url(#cgE)">
+        <path d="M92 52C74 36 48 24 12 28L25 36L7 41L24 46L9 52L27 55L17 61L39 60C56 63 76 65 92 64Z"/>
+        <path d="M108 52C126 36 152 24 188 28L175 36L193 41L176 46L191 52L173 55L183 61L161 60C144 63 124 65 108 64Z"/>
+      </g>
+      <path d="M92 46C92 40 96 38 100 38C104 38 108 40 108 46L110 70C108 80 104 86 100 90C96 86 92 80 90 70Z" fill="url(#cgE)"/>
+      <path d="M93 85L88 104L100 99L112 104L107 85Z" fill="#f3efe4"/>
+      <path d="M94.5 43C93.5 33 99 28 104 29C108 30 109.5 34 107.5 37.5L114 40L106.5 43Z" fill="#f3efe4"/><circle cx="103.5" cy="34" r="1.3" fill="#0c3a2a"/>
+    </g></g></svg>`,
+  3:`<svg class="art" viewBox="0 12 260 118" aria-hidden="true"><defs><linearGradient id="cgA" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6d5a35"/><stop offset=".55" stop-color="#c9a96a"/><stop offset="1" stop-color="#6d5a35"/></linearGradient></defs>
+    <g class="sea" fill="none" stroke="#b8975a" stroke-linecap="round"><path d="M0 104Q33 97 65 104T130 104T195 104T260 104" stroke-opacity=".45"/><path d="M0 114Q33 108 65 114T130 114T195 114T260 114" stroke-opacity=".3"/><path d="M0 123Q33 118 65 123T130 123T195 123T260 123" stroke-opacity=".18"/></g>
+    <g class="alb"><g transform="translate(4 6)">
+      <path d="M130 56C146 44 180 32 248 27C208 38 172 50 141 61Z" fill="url(#cgA)" opacity=".75"/>
+      <path d="M96 60C108 53 132 52 150 56C156 52 164 52 168 56L185 58.5L168 61C162 64 152 64 142 63C126 65 110 64 96 60Z" fill="#f3efe4"/>
+      <path d="M96 60L83 56.5L85 63Z" fill="#e7dcc3"/>
+      <path d="M121 58C99 50 64 44 6 50C40 53 70 58 99 65C109 65 117 63 121 58Z" fill="url(#cgA)"/>
+      <circle cx="163" cy="56" r="1.1" fill="#0c3a2a"/>
+    </g></g></svg>`,
+  4:`<svg class="art" viewBox="0 0 200 160" aria-hidden="true">${grn(100,134)}
+    <ellipse class="ring" cx="100" cy="134" rx="14" ry="4" fill="none" stroke="#f3e3b6" stroke-width="1.6"/><ellipse class="ring ring2" cx="100" cy="134" rx="14" ry="4" fill="none" stroke="#c9a96a" stroke-width="1.2"/>
+    <ellipse cx="100" cy="134" rx="13" ry="3.6" fill="#04190f"/>
+    <path d="M100 133V22" stroke="#e7dcc3" stroke-width="2" stroke-linecap="round"/><path class="flg" d="M101 23l30 10.5-30 10.5z" fill="#c9a96a"/>
+    <g transform="translate(100 127)"><g class="ball"><circle r="7" fill="#f8f5ec"/><circle r="7" fill="none" stroke="#d9d2bf" stroke-width=".8"/>
+      <g fill="#d9d2bf"><circle cx="-2.5" cy="-2" r=".9"/><circle cx="1.5" cy="-3" r=".9"/><circle cx="3" cy="1" r=".9"/><circle cx="-1" cy="2.4" r=".9"/><circle cx="-3.8" cy="1" r=".8"/></g></g></g>
+  </svg>`};
+function celFx(lv){const R=(a,b)=>a+Math.random()*(b-a),GC=['#f3e3b6','#e9d6a4','#c9a96a','#f8f5ec','#8fc2a3'];let h='';
+  if(lv===1){for(let i=0;i<7;i++)h+=`<b style="--x:${R(12,88)}%;--y:${R(6,58)}%;--s:${R(7,12)}px;--d:${R(.3,1.4)}s"></b>`;return [`<div class="fx">${h}</div>`,'']}
+  const bursts=lv===2?[[.75,18]]:lv===3?[[.7,22],[1.3,22]]:[[1.35,30],[1.75,26],[2.2,30]];
+  bursts.forEach(([d,n],k)=>{const x=lv===4?[50,26,74][k]:k?40:56,y=lv===4?[30,22,24][k]:34;
+    for(let i=0;i<n;i++){const a=i/n*Math.PI*2+R(-.12,.12),r=R(60,lv===4?130:110);
+      h+=`<i style="--x:${x}%;--y:${y}%;--dx:${(Math.cos(a)*r).toFixed(1)}px;--dy:${(Math.sin(a)*r).toFixed(1)}px;--d:${(d+R(0,.08)).toFixed(2)}s;--t:${R(.9,1.4).toFixed(2)}s;--s:${R(3.5,6.5).toFixed(1)}px;--c:${GC[(i+k)%GC.length]}"></i>`}});
+  for(let i=0;i<(lv===2?5:9);i++)h+=`<b style="--x:${R(8,92)}%;--y:${R(4,60)}%;--s:${R(8,14)}px;--d:${R(.5,2)}s"></b>`;
+  let cf='';if(lv===4)for(let i=0;i<46;i++)cf+=`<i style="--x:${R(0,100).toFixed(1)}%;--d:${R(1.3,3.4).toFixed(2)}s;--t:${R(2.4,3.8).toFixed(2)}s;--r:${R(-540,540).toFixed(0)}deg;--c:${['#c9a96a','#f3efe4','#e9d6a4','#2f7a57','#a3824a'][i%5]}"></i>`;
+  return [`<div class="fx">${h}</div>`,cf?`<div class="cf">${cf}</div>`:'']}
+let celQ=[],celT=0;
+function celShow(){const el=$('cel');clearTimeout(celT);
+  if(!celQ.length){el.classList.remove('on');el.innerHTML='';return}
+  const it=celQ.shift(),c=CELV[it.lv],fx=celFx(it.lv);el.className='on lv'+it.lv;
+  el.innerHTML=`<div class="cbox">${it.lv>=2?'<div class="crays"></div>':''}${CELART[it.lv]}
+    <div class="ct ${it.lv>=2?'cgold':''}">${c.t}</div><div class="ce">${c.e}</div>
+    <div class="cn">恭喜<b>${it.names.map(esc).join('、')}</b></div><div class="cd">第 ${it.h+1} 洞 · PAR ${it.par} · ${it.v} 桿</div>${fx[0]}</div>${fx[1]}
+    <div class="chint">點一下繼續</div>`;
+  celT=setTimeout(celShow,c.ms)}
+function celebrate(list){if(!list.length)return;celQ=list.slice();celShow()}
+
 // ---- 分享：把結算整理成文字與圖片 ----
+// 記分頁即時輸贏：「我是」（讓桿紀錄頁設定的名字）在這組裡就寫「你贏／你輸」，不在就寫贏的人是誰
+function liveTxt(l){if(!l.net)return '<span class="num mute">平手</span>';
+  const me=CL.me?S.players.find(p=>p.name===CL.me)?.id:null,n=Math.abs(l.net),u=l.u||'洞',f=v=>Math.abs(Math.round(v)).toLocaleString();
+  const inA=me&&l.pa.includes(me),inB=me&&l.pb.includes(me);
+  if(inA||inB){const won=inA?l.net>0:l.net<0;return `<span class="num ${won?'win':'lose'}"><span class="nw">你${won?'贏':'輸'} ${n} ${u}</span> <span class="nw">· ${f(inA?l.ea:l.eb)}</span></span>`}
+  const wa=l.net>0,ids=wa?l.pa:l.pb;
+  return `<span class="num">${ids.map(id=>`<span class="nw">${nm(id)}</span>`).join('、')} <span class="nw">贏 ${n} ${u}</span> <span class="nw">· ${ids.length>1?'每人 ':''}${f(wa?l.ea:l.eb)}</span></span>`}
+// 記分頁每人名字下的「本洞輸贏」：只算這一洞。r = 1 甲方（讓桿方／一打多的「一」／2 打 2 甲隊）贏、-1 乙方贏、0 平手、null 還沒記完
+// ea／eb = 這洞甲方、乙方每個人收或付的錢（平手累積的倍數、加分都已算進去）
+function holeLines(h){const out=[];
+  S.matches.forEach(m=>{
+    if(m.type==='team'){if(!validTeam(m))return;const x=calcTeam(m).hs[h],k=m.mem.length,e=x.u?(m.share?x.u*m.stake/k:x.u*m.stake):0;
+      out.push({k:'team',pa:[m.solo],pb:m.mem.map(y=>y.id),r:x.r,ea:e*k,eb:e})}
+    else if(m.type==='duo'){if(!validDuo(m))return;const rs=calcDuo(m).cs.map(c=>c.hs[h]);
+      if(rs.some(y=>y.r==null)){out.push({k:'duo',pa:m.a,pb:m.b,r:null});return}
+      const n=rs.reduce((a,y)=>a+(y.r?y.r*y.u:0),0),e=Math.abs(n)*m.stake/(m.share?2:1);
+      out.push({k:'duo',pa:m.a,pb:m.b,r:n>0?1:n<0?-1:0,ea:e,eb:e})}
+    else{if(m.g===m.r||!P(m.g)||!P(m.r))return;const x=calc(m).hs[h],e=x.u?x.u*m.stake:0;out.push({k:'pair',pa:[m.g],pb:[m.r],r:x.r,ea:e,eb:e})}
+  });return out}
+// 每人這一洞合計收付多少；這洞他所在的組都還沒分出結果（還沒記完）就是 null
+function holeMoney(h){const v={};holeLines(h).forEach(l=>{if(l.r==null)return;[...l.pa,...l.pb].forEach(id=>{if(v[id]==null)v[id]=0});
+  if(!l.r)return;l.pa.forEach(id=>v[id]+=l.r*l.ea);l.pb.forEach(id=>v[id]-=l.r*l.eb)});return v}
+// 記分卡「成績」：跟比賽計分板一樣，已打的洞對標準桿加總，沒打的洞當作打 Par（只顯示 +3／E／−2）
+function toParCell(id){let d=0,k=0;S.holes.forEach((x,i)=>{const v=sc(id,i);if(v!=null){d+=v-x.par;k++}});
+  if(!k)return '<td class="tp">·</td>';
+  return `<td class="tp"><b class="${d<0?'un':d>0?'ov':''}">${d>0?'+'+d:d<0?'−'+(-d):'E'}</b></td>`}
 function summary(){
   const tot={};S.players.forEach(p=>tot[p.id]=0);const lines=[];const N=id=>P(id)?.name||'?';
   S.matches.forEach(m=>{
     if(m.type==='team'){if(!validTeam(m))return;const c=calcTeam(m),k=m.mem.length,each=m.share?c.amt/k:c.amt,names=m.mem.map(x=>N(x.id)).join('、');
       tot[m.solo]+=each*k;m.mem.forEach(x=>tot[x.id]-=each);const e=Math.round(Math.abs(each)).toLocaleString();
-      lines.push({s:`${N(m.solo)} 一打多`,net:c.net,amt:Math.round(each*k),a:N(m.solo),b:'對方',t:`${N(m.solo)} 一打多：${names}（取最好）`,r:c.amt>0?`${names} 每人付 ${N(m.solo)} ${e}`:c.amt<0?`${N(m.solo)} 付 ${names} 每人 ${e}`:'平手',d:`${N(m.solo)} ${c.w}勝${c.l}負${c.t}和 · 每洞${m.stake}`})}
+      lines.push({s:`${N(m.solo)} 一打多`,net:c.net,amt:Math.round(each*k),k:'team',pa:[m.solo],pb:m.mem.map(x=>x.id),ea:each*k,eb:each,t:`${N(m.solo)} 一打多：${names}（取最好）`,r:c.amt>0?`${names} 每人付 ${N(m.solo)} ${e}`:c.amt<0?`${N(m.solo)} 付 ${names} 每人 ${e}`:'平手',d:`${N(m.solo)} ${c.w}勝${c.l}負${c.t}和 · 每洞${m.stake}`})}
     else if(m.type==='duo'){if(!validDuo(m))return;const c=calcDuo(m),each=m.share?c.amt/2:c.amt,A=m.a.map(N).join('、'),B=m.b.map(N).join('、'),e=Math.round(Math.abs(each)).toLocaleString();
       m.a.forEach(id=>tot[id]+=each);m.b.forEach(id=>tot[id]-=each);
-      lines.push({s:`${A} – ${B}`,net:c.net,amt:Math.round(each),a:A,b:B,u:'分',t:`2 打 2：${A} 對 ${B}`,r:c.amt>0?`${B} 每人付 ${A} ${e}`:c.amt<0?`${A} 每人付 ${B} ${e}`:'平手',d:`${c.cs.map(x=>`${x.t}${x.net>0?'+':x.net<0?'−':''}${Math.abs(x.net)}`).join(' ')} · 每洞${m.stake}`})}
+      lines.push({s:`${A} – ${B}`,net:c.net,amt:Math.round(each),k:'duo',pa:m.a,pb:m.b,ea:each,eb:each,u:'分',t:`2 打 2：${A} 對 ${B}`,r:c.amt>0?`${B} 每人付 ${A} ${e}`:c.amt<0?`${A} 每人付 ${B} ${e}`:'平手',d:`${c.cs.map(x=>`${x.t}${x.net>0?'+':x.net<0?'−':''}${Math.abs(x.net)}`).join(' ')} · 每洞${m.stake}`})}
     else{if(m.g===m.r||!P(m.g)||!P(m.r))return;const c=calc(m);tot[m.g]+=c.amt;tot[m.r]-=c.amt;const e=Math.abs(c.amt).toLocaleString();
-      lines.push({s:`${N(m.g)} – ${N(m.r)}`,net:c.net,amt:c.amt,a:N(m.g),b:N(m.r),t:`${N(m.g)} 讓 ${N(m.r)} ${m.n} 桿`,r:c.amt>0?`${N(m.r)} 付 ${N(m.g)} ${e}`:c.amt<0?`${N(m.g)} 付 ${N(m.r)} ${e}`:'平手',d:`${N(m.g)} ${c.w}勝${c.l}負${c.t}和 · 每洞${m.stake}`})}
+      lines.push({s:`${N(m.g)} – ${N(m.r)}`,net:c.net,amt:c.amt,pa:[m.g],pb:[m.r],ea:c.amt,eb:c.amt,t:`${N(m.g)} 讓 ${N(m.r)} ${m.n} 桿`,r:c.amt>0?`${N(m.r)} 付 ${N(m.g)} ${e}`:c.amt<0?`${N(m.g)} 付 ${N(m.r)} ${e}`:'平手',d:`${N(m.g)} ${c.w}勝${c.l}負${c.t}和 · 每洞${m.stake}`})}
   });
   const date=new Date().toLocaleDateString('zh-TW');
   return {date,course:S.course||'',tot:S.players.map(p=>({name:p.name,v:Math.round(tot[p.id]),id:p.id})),lines};
@@ -777,7 +937,7 @@ function checkUpdate(){
   fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
     const m=t.match(/const APPV='([^']+)'/);if(!m||m[1]===APPV)return;
     let k='';try{k=sessionStorage.getItem('golf-upd')}catch(e){}if(k===m[1])return;
-    const busy=document.querySelector('#dlg.on,#adlg.on')||/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||'');if(busy)return;
+    const busy=document.querySelector('#dlg.on,#adlg.on,#cel.on')||/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||'');if(busy)return;
     try{sessionStorage.setItem('golf-upd',m[1])}catch(e){}save();location.reload()}).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 setTimeout(checkUpdate,1500);
@@ -826,13 +986,13 @@ app.addEventListener('click',e=>{
   if(a==='hidek'){hideKnown(el.dataset.k);render();return}
   if(a==='unhidek'){addKnown(el.dataset.k);render();return}
   if(a==='bkdel'){delete S.book[el.dataset.k];render();return}
-  CL.msg='';if(a!=='newgame')CL.ng=false;if(a!=='newgame')CL.flash='';
+  CL.msg='';if(a!=='confirm')CL.cmsg='';if(a!=='newgame')CL.ng=false;if(a!=='newgame')CL.flash='';
   if(a!=='reset')S._rc=false;
   if(a==='addp')S.players.push({id:uid(),name:'球員 '+(S.players.length+1)});
   else if(a==='delp'){S.players=S.players.filter(p=>p.id!==id);S.matches=S.matches.filter(m=>m.type==='team'?m.solo!==id:m.type==='duo'?![...m.a,...m.b].includes(id):(m.g!==id&&m.r!==id));S.matches.forEach(m=>{if(m.type==='team')m.mem=m.mem.filter(x=>x.id!==id)});delete S.scores[id]}
   else if(a==='pick'){const c=allCourses()[el.dataset.i];if(c)applyCourse(c)}
   else if(a==='startgame'){// 每場都從空白開始：球員、球場、對抓、桿數全部清掉（金額、加分規則、球友名單、讓桿紀錄保留）
-    S.active=true;S.players=[];S.matches=[];S.scores={};S.course='';S.nineF=S.nineB=undefined;S.banker=undefined;S.holes=PARS.map((p,i)=>({par:p,idx:i+1}));CL.ho=false;
+    S.active=true;S.players=[];S.matches=[];S.scores={};S.cel={};S.course='';S.nineF=S.nineB=undefined;S.banker=undefined;S.holes=PARS.map((p,i)=>({par:p,idx:i+1}));CL.ho=false;
     S.savedId=null;S.savedTs=null;S.hole=0;S.tab='setup';window.scrollTo(0,0)}
   else if(a==='addk'||a==='addnew'){const n=a==='addk'?el.dataset.k:$('newp').value.trim();if(!n){$('newp').focus();return}
     if(!S.players.some(p=>p.name===n)){const pid=uid();S.players.push({id:pid,name:n});S.scores[pid]=S.scores[pid]||Array(18).fill(null)}addKnown(n)}
@@ -862,6 +1022,15 @@ app.addEventListener('click',e=>{
   else if(a==='swap'){const m=S.matches.find(m=>m.id===id);[m.g,m.r]=[m.r,m.g]}
   else if(a==='prev')S.hole=(S.hole+17)%18;
   else if(a==='next')S.hole=(S.hole+1)%18;
+  else if(a==='confirm'){// 確定：這洞每個人都要有桿數；有小鳥以上先恭喜，再到下一洞（第 18 洞就到結算，還有洞沒記就跳過去）
+    const h=S.hole,miss=S.players.filter(p=>sc(p.id,h)==null);
+    if(miss.length)CL.cmsg=`還沒記：${miss.map(p=>p.name).join('、')}`;
+    else{CL.cmsg='';const par=S.holes[h].par,g={};
+      S.players.forEach(p=>{const v=sc(p.id,h),lv=celLevel(v,par);if(lv)(g[lv]=g[lv]||{lv,h,par,v,names:[]}).names.push(p.name)});
+      const list=Object.values(g).sort((x,y)=>y.lv-x.lv),sig=JSON.stringify(list.map(x=>[x.lv,x.names]));
+      S.cel=S.cel||{};const show=list.length&&S.cel[h]!==sig;S.cel[h]=sig;
+      if(h<17)S.hole=h+1;else{const f=S.holes.findIndex((_,i)=>S.players.some(p=>sc(p.id,i)==null));if(f<0)S.tab='result';else{S.hole=f;CL.cmsg=`第 ${f+1} 洞還沒記完`}}
+      window.scrollTo(0,0);if(show)setTimeout(()=>celebrate(list),40)}}
   else if(a==='goto')S.hole=+el.dataset.h;
   else if(a==='inc'||a==='dec'){
     const arr=S.scores[id]||(S.scores[id]=Array(18).fill(null)),v=arr[S.hole];
@@ -901,6 +1070,7 @@ app.addEventListener('input',e=>{
     }
   save();
 });
+document.getElementById('cel').addEventListener('click',()=>celShow());
 app.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='newp'){e.preventDefault();document.querySelector('[data-act=addnew]').click()}else if(e.target.id==='bkNew'){e.preventDefault();document.querySelector('[data-act=bkadd]').click()}});
 app.addEventListener('toggle',e=>{if(e.target.id==='holesD')CL.ho=e.target.open},true);
 app.addEventListener('focusin',e=>{if(e.target.id==='cq'){const l=document.getElementById('clist');l.innerHTML=courseList(e.target.value);l.hidden=false}});
