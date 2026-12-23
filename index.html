@@ -129,8 +129,8 @@ header .hin{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(1
 .mlist{display:flex;flex-direction:column;gap:12px;margin:0 -8px}.mlist .row{gap:6px}.mlist button.ghost{min-width:32px;padding:6px 4px}
 /* 玩法顏色（Z 2026-12-23）：要讓色弱也分得出來——青綠、橘、墨黑、紫（用色弱模擬挑過，任兩色在紅綠／藍黃色弱下都還分得開），
    每種玩法一個顏色圓點（Z：不用不一樣圖形）。快速建立按鈕和抓球組合卡片同色。同玩法連續的卡片深淺交替 */
-.gt-pk{--ma:#1f8a80}.gt-team{--ma:#d48a0f}.gt-duo{--ma:#26313a}.gt-poker{--ma:#7a4ea3}
-@media (prefers-color-scheme:dark){.gt-pk{--ma:#2fa89a}.gt-team{--ma:#f0aa3a}.gt-duo{--ma:#eef1f4}.gt-poker{--ma:#9a6bd0}}
+.gt-pk{--ma:#1f8a80}.gt-team{--ma:#d48a0f}.gt-duo{--ma:#26313a}.gt-poker{--ma:#1f5096}
+@media (prefers-color-scheme:dark){.gt-pk{--ma:#2fa89a}.gt-team{--ma:#f0aa3a}.gt-duo{--ma:#eef1f4}.gt-poker{--ma:#3b6fd8}}
 .gmk,button.qb::before{content:"";display:inline-block;width:10px;height:10px;background:var(--ma);flex:none;border-radius:50%}
 .mtt{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;row-gap:2px;min-width:0}.mtt .mtn{font-size:calc(13*var(--r));margin-left:2px}.tq{font-weight:600;font-size:calc(15*var(--r));white-space:nowrap}
 .mlist>.mt{border:0;border-left:4px solid var(--ma);border-radius:10px;padding:12px 10px 14px 10px;background:color-mix(in srgb,var(--ma) 10%,var(--card))}
@@ -209,12 +209,12 @@ details[open] summary::before{transform:rotate(45deg)}
 .live.lblk .lvh{color:color-mix(in srgb,var(--ma) 80%,var(--ink));font-size:calc(13*var(--r));font-weight:700}
 .live.lblk .psub2{border-top:1px solid color-mix(in srgb,var(--ma) 30%,var(--line));margin-top:12px;padding-top:10px}
 @container blk (max-width:19.5em){.card .live .ptab{column-gap:10px}}
-@container blk (max-width:18em){.card .live .ptab{grid-template-columns:repeat(3,max-content)}.card .live .ptab>.pn{grid-column:1/-1;text-align:left}.card .live .ptab>.pn:empty{display:none}.card .live .ptot{grid-template-columns:repeat(2,max-content)}.card .live .ptot .pt .pn{padding-left:0}.card .live .ptab .p2s{grid-row:auto}.card .live .ptab .p2b{display:block}}
+@container blk (max-width:18em){.card .live .ptab{grid-template-columns:repeat(3,minmax(max-content,1fr))}.card .live .ptab>.pn{grid-column:1/-1;text-align:left}.card .live .ptab>.pn:empty{display:none}.card .live .ptot{grid-template-columns:repeat(2,max-content)}.card .live .ptot .pt .pn{padding-left:0}.card .live .ptab .p2s{grid-row:auto}.card .live .ptab .p2b{display:block}}
 @container blk (max-width:17em){.card .lv{grid-template-columns:max-content auto minmax(0,1fr)}.card .lv .la,.card .lv .lb{white-space:normal}.card .lv>:nth-child(4n){grid-column:1/-1;padding-left:0;margin-bottom:6px}}
 @container card (max-width:15em){.card .mt .t1line>span{white-space:normal}.card .rh{grid-template-columns:auto 1fr}.card .rh>span:last-child{grid-column:2;text-align:left;white-space:normal}}
 .lv .lrot{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}.lv .lrh{color:var(--mute);font-size:calc(13*var(--r))}
 .gets .vs,.rh .vs{color:var(--brass);font-weight:700;margin:0 2px}
-.hx{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}.hx .row{gap:8px}.hx .row+.row{margin-top:6px}.hx .hxn{padding-left:2px}.hx .hxn select.nsel{width:calc(28px + 48*var(--r));flex:none}
+.hx{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}.hx .row{gap:8px}.hx .row+.row{margin-top:6px}.hx .hxn{padding-left:2px}.hx .hxl{min-width:2em}.hx .hxn select.nsel{width:calc(28px + 48*var(--r));flex:none}
 .hxadd{width:100%;margin-top:8px;color:var(--green)}
 .t1pick{margin-top:10px;padding:12px 12px;border-radius:8px;background:var(--green2)}/* 要使用者回答的問句（問句＋選項）：大字、和說明分開（Z 2026-12-23） */
 /* 金額（每洞／每分／預設金額）：重要選項，標籤和數字放大加粗（Z 2026-12-23） */
@@ -223,21 +223,29 @@ details[open] summary::before{transform:rotate(45deg)}
 .ovbox{background:var(--card);border:1px solid var(--line);border-radius:16px;max-width:420px;width:100%;padding:20px 18px 12px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
 .t1col{display:flex;flex-direction:column;gap:8px;margin-top:14px}.t1col .t1o{width:100%;flex:none;white-space:normal;text-align:center}.t1o .vs{color:var(--brass);margin:0 6px}.t1o.on .vs{color:inherit}
 .ovk{font-size:calc(12*var(--r));font-weight:700;letter-spacing:.08em;color:var(--brass);margin-bottom:4px}.ovbox .t1row{margin-top:14px}.ovfoot{display:flex;justify-content:flex-end;margin-top:10px}.ovfoot .ghost{font-size:calc(14*var(--r))}
-.t1line{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px}.t1line .t1chg{margin-left:auto;min-height:34px;padding:4px 12px;font-size:calc(13*var(--r))}.t1line .t1chg.ghost{color:var(--green)}
+.t1line{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px}.hlp{display:inline-flex;align-items:center;gap:6px;margin-top:8px;min-height:30px;padding:3px 12px 3px 8px;border:1px solid var(--line);border-radius:999px;color:var(--mute);font-size:calc(13*var(--r));font-weight:500}
+button.ghost.hlp{padding:3px 12px 3px 8px;border-color:var(--line);color:var(--mute)}
+.hlp .hi{display:inline-grid;place-items:center;width:calc(15*var(--r));height:calc(15*var(--r));border:1.3px solid currentColor;border-radius:50%;font-style:normal;font-weight:700;font-family:Georgia,serif;font-size:calc(10.5*var(--r));line-height:1}
+.hlp[aria-expanded="true"]{color:var(--ink)}
+.hlpt{margin-top:6px;line-height:1.6}
+.ovhd{display:flex;align-items:center;gap:10px;margin-bottom:6px}.ovhd .ovk{margin:0}
+.ovwarn{flex:none;display:grid;place-items:center;width:calc(30*var(--r));height:calc(30*var(--r));border-radius:50%;background:#d48a0f;color:#fff;font-weight:800;font-size:calc(19*var(--r));line-height:1;font-family:var(--fd)}
+@media (prefers-color-scheme:dark){.ovwarn{background:#f0aa3a;color:#1a1408}}
+.t1line .t1chg{margin-left:auto;min-height:34px;padding:4px 12px;font-size:calc(13*var(--r))}.t1line .t1chg.ghost{color:var(--green)}
 .prow{flex-wrap:wrap}.prow .stkg{display:flex;align-items:center;gap:8px;margin-left:auto}
 @media (max-width:370px){.prow .stkg{order:5;flex-basis:100%;margin:8px 0 0}.prow [data-act=swap]{margin-left:auto}}
 .ask{font-size:calc(17*var(--r));font-weight:700;color:var(--ink);line-height:1.35;letter-spacing:.01em}.asknote{font-size:calc(12.5*var(--r));color:var(--mute);margin-top:4px}.asknote.warnc{color:var(--lose)}.t1row{display:flex;gap:6px;margin-top:10px}.t1o{flex:1;min-width:0;padding:8px 6px;min-height:42px;font-size:calc(14*var(--r));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.t1pick .vs{color:var(--brass);margin:0 4px}.t1o.on{background:var(--pbg);border-color:var(--green);color:var(--on);font-weight:700;box-shadow:var(--psh)}.t1o.on::before{content:"";display:inline-block;width:5px;height:10px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 8px 3px 0}
 .rotd{margin-top:10px}
 .ptab{display:grid;grid-template-columns:1fr auto auto auto;gap:8px 14px;align-items:baseline;margin-top:10px;padding-top:8px;border-top:1px solid var(--line2)}.ptab>*:not(:first-child):nth-child(4n+2),.ptab>*:nth-child(4n+3),.ptab>*:nth-child(4n){text-align:right}
 .ptab small{display:block;font-size:calc(11*var(--r));color:var(--mute);font-weight:400}.ptab b{font-size:calc(18*var(--r))}
-.live .ptab{margin-top:0;padding-top:0;border:0;gap:6px 16px;grid-template-columns:repeat(4,max-content);justify-content:start}.live .ptab b{font-size:calc(15*var(--r))}
+.live .ptab{margin-top:0;padding-top:0;border:0;gap:12px 18px;column-gap:clamp(18px,7cqi,40px);grid-template-columns:max-content repeat(3,minmax(max-content,1fr))}.live .ptab b{font-size:calc(15*var(--r))}
 .psub{font-size:calc(12*var(--r));color:var(--ink2);font-weight:600;margin:14px 0 4px}.lvh+.psub{margin-top:0}
-.live .ptab>*{text-align:right}.live .ptab>span.pn{text-align:left}.ptot{display:grid;grid-template-columns:repeat(4,max-content);gap:6px 10px;justify-content:start;align-items:baseline}.ptot .pt{display:contents}.ptot .pn,.ptot b{white-space:nowrap}.ptot b{font-size:calc(15*var(--r));text-align:right}.ptot .pt:nth-child(2n) .pn{padding-left:22px}
+.live .ptab>*{text-align:right}.live .ptab>span.pn{text-align:left}.ptot{display:grid;grid-template-columns:repeat(4,max-content);gap:10px 12px;justify-content:start;align-items:baseline}.ptot .pt{display:contents}.ptot .pn,.ptot b{white-space:nowrap}.ptot b{font-size:calc(15*var(--r));text-align:right}.ptot .pt:nth-child(2n) .pn{padding-left:28px;padding-left:clamp(28px,8cqi,44px)}
 /* 記分頁輸贏數字（Z 2026-12-23：怕長輩看不清楚）：粗體、分數字放大並跟金額同色 */
 .live .lv .num{font-weight:700;font-size:calc(15*var(--r))}.live .ptab .num{font-weight:700}
 .live .ptab small,.live .ptot small{font-size:calc(13*var(--r));font-weight:700;color:var(--mute);margin-top:1px}
 .live .ptab .p2s{grid-row:span 2;align-self:center}.live .ptab>.pd,.live .ptot .pd{text-align:center;align-self:center}.live .lv>.num.mute{text-align:center}.live .ptab .p2b{display:none}.ptot small{display:block;font-size:calc(11*var(--r));color:var(--mute);font-weight:400}
-@media (min-width:600px){.ptot{grid-template-columns:repeat(8,max-content)}.ptot .pt:not(:first-child) .pn{padding-left:22px}}
+@media (min-width:600px){.ptot{grid-template-columns:repeat(8,max-content)}.ptot .pt:not(:first-child) .pn{padding-left:28px;padding-left:clamp(28px,6cqi,44px)}}
 .live .ptab>.psep{grid-column:1/-1;text-align:left;display:flex;align-items:center;gap:8px;font-size:calc(11*var(--r));line-height:1;color:var(--brass);font-weight:700}.live .ptab>.psep::before,.live .ptab>.psep::after{content:"";flex:1;border-top:2px solid color-mix(in srgb,var(--brass) 45%,var(--line))}.psep i{font-style:normal}.rotd summary{cursor:pointer;color:var(--brass);font-weight:600;padding:6px 0}
 .rh{display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line2);font-size:calc(14*var(--r))}.rh>span:last-child{text-align:right;white-space:nowrap}
 /* 記分卡左右滑：捲動區貼齊卡片邊緣（不留內距），固定的名字欄才會從最左邊整個蓋住捲過去的格子 */
@@ -414,12 +422,14 @@ const P=id=>S.players.find(p=>p.id===id);
 const nm=id=>esc(P(id)?.name||'?');
 // 第 1 洞分隊（讓桿分不出來時）：按「開始記分」或「現在選／重選」時跳出來問，Z 2026-12-23
 function t1Need(){return S.matches.find(m=>m.type==='poker'&&validDuo(m)&&duoTeams(m).need)}
+// 說明文字預設收起來，點淺色「說明」按鈕才顯示（Z 2026-12-23）
+const helpBox=(k,html)=>{const o=!!(CL.help||{})[k];return `<button class="ghost hlp" data-act="help" data-k="${k}" aria-expanded="${o}"><i class="hi" aria-hidden="true">i</i>${o?'收起說明':'說明'}</button>${o?`<div class="mute hlpt">${html}</div>`:''}`};
 function t1Dialog(){const m=S.matches.find(x=>x.id===CL.t1q);if(!m||m.type!=='poker'||!validDuo(m)){CL.t1q=null;return ''}
   const sl=[...m.a,...m.b],tm=duoTeams(m),me=CL.me?sl.find(id=>P(id)?.name===CL.me):null,an=me||sl[0],same=(x,y)=>x.length===y.length&&x.every(id=>y.includes(id));
   const nms=t=>t.map(id=>esc(nmy(id))).join('、'),opt=p=>{const A=[an,p],B=sl.filter(x=>!A.includes(x));return {p,A,B,on:tm.man&&(same(m.t1,A)||same(m.t1,B))}},os=sl.filter(x=>x!==an).map(opt);
   // 知道使用者是誰（讓桿紀錄的「我是」在這四人裡）：問「你跟誰一隊」；不知道：問第一位「○○ 跟誰一隊」（Z 2026-12-23）
   return `<div class="ovl" role="dialog" aria-modal="true" aria-label="選第 1 洞分隊"><div class="ovbox">
-  <div class="ovk">撲克牌玩法</div><div class="ask">第 1 洞：${me?'你':esc(nmy(an))+' '}跟誰一隊？</div>
+  <div class="ovhd"><span class="ovwarn" aria-hidden="true">!</span><div class="ovk">撲克牌玩法</div></div><div class="ask">第 1 洞：${me?'你':esc(nmy(an))+' '}跟誰一隊？</div>
   <div class="asknote">讓桿分不出第 1 洞的分隊，要手動選，剩下兩人自動一隊。之後每洞照上一洞的桿數換隊。</div>
   <div class="t1row">${os.map(o=>`<button class="t1o${o.on?' on':''}" data-act="pt1" data-id="${m.id}" data-a="${an}" data-p="${o.p}" aria-pressed="${o.on}">${esc(nmy(o.p))}</button>`).join('')}</div>
   <div class="ovfoot"><button class="ghost" data-act="t1skip">${tm.need?'先不選（2 對 2 先不算）':'取消'}</button></div></div></div>`}
@@ -588,7 +598,7 @@ function saveProfile(){if(CL.user&&window.FBX)FBX.putMeta(CL.user.uid,'profile',
 function meField(){const kn=knownNames();if(CL.me&&!kn.includes(CL.me))kn.unshift(CL.me);
   return kn.length?`<select id="meIn" class="grow" aria-label="我的名字"><option value="">（選你的名字）</option>${kn.map(n=>`<option ${n===CL.me?'selected':''}>${esc(n)}</option>`).join('')}</select>`
     :`<input id="meIn" class="grow" placeholder="你的名字" autocomplete="off" aria-label="我的名字">`}
-const APPV='12/24 10:40';
+const APPV='12/24 11:30';
 function viewHome(){
   const d=new Date(),wk='日一二三四五六'[d.getDay()];
   const me=CL.me;let kpi='';
@@ -637,7 +647,7 @@ function viewSetup(){
 }
 
 function viewMatch(){
-  const opts=sel=>S.players.map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${esc(p.name)}</option>`).join('');
+  const opts=(sel,not)=>S.players.filter(p=>p.id!==not).map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${esc(p.name)}</option>`).join('');
   const teamCard=m=>`<div class="mt">
     <div class="row"><div class="mtt grow"><i class="gmk"></i><b>一打多</b><span class="mute mtn">對方取最好</span></div><button class="ghost del" data-act="delm" data-id="${m.id}" aria-label="刪除">✕</button></div>
     <div class="row" style="margin-top:8px"><span class="tq">誰一打多</span><select class="grow" data-m="${m.id}" data-f="solo" aria-label="一打多的一">${opts(m.solo)}</select></div>
@@ -655,26 +665,26 @@ function viewMatch(){
     const o4=v=>sl.map(id=>`<option value="${id}" ${id===v?'selected':''}>${esc(nmy(id))}</option>`).join('');
     const ent=k=>{const hc=(m.hc||{})[k],hp=(m.hp||{})[k],A=hxA(m,k),B=k.split('|').find(id=>id!==A),rev=hp&&hp.n>0&&hp.g!==A;
       return `<div class="hx"><div class="row"><select data-m="${m.id}" data-f="hxp" data-k="${k}" data-i="0" aria-label="誰讓">${o4(A)}</select><span>讓</span><select data-m="${m.id}" data-f="hxp" data-k="${k}" data-i="1" aria-label="讓誰">${o4(B)}</select><button class="ghost del" data-act="hxdel" data-id="${m.id}" data-k="${k}" aria-label="刪除這筆">✕</button></div>
-      <div class="row hxn"><span class="grow">讓</span><select class="nsel" data-m="${m.id}" data-f="hcn" data-k="${k}" data-g="${A}" aria-label="讓幾桿">${nOpts(hc?hc.n:0)}</select><span>桿</span></div>
-      <div class="row hxn"><span class="grow">${rev?`反過來 ${esc(nmy(B))} 先給 ${esc(nmy(A))}`:'先給'}</span><select class="nsel" data-m="${m.id}" data-f="hpn" data-k="${k}" data-g="${rev?B:A}" aria-label="先給幾分">${nOpts(hp?hp.n:0)}</select><span>分</span></div></div>`};
-    return `<div class="mute" style="margin:10px 0 2px">一對一的讓桿、先給分（有才加；讓桿照難度指數分配，先給分是開場就先算給對方）</div>
-    ${keys.map(ent).join('')}${keys.length?'':'<div class="mute" style="padding:4px 0">目前沒有人讓桿或先給分</div>'}
+      <div class="row hxn"><span class="hxl">讓</span><select class="nsel" data-m="${m.id}" data-f="hcn" data-k="${k}" data-g="${A}" aria-label="讓幾桿">${nOpts(hc?hc.n:0)}</select><span>桿</span></div>
+      <div class="row hxn"><span class="hxl">${rev?`反過來 ${esc(nmy(B))} 先給 ${esc(nmy(A))}`:'先給'}</span><select class="nsel" data-m="${m.id}" data-f="hpn" data-k="${k}" data-g="${rev?B:A}" aria-label="先給幾分">${nOpts(hp?hp.n:0)}</select><span>分</span></div></div>`};
+    return `<div class="tq" style="margin:12px 0 2px">一對一的讓桿、先給分</div>
+    ${keys.map(ent).join('')}
     <button class="hxadd" data-act="hxadd" data-id="${m.id}">＋ 新增讓桿/分</button>
     ${CL.hcmsg&&CL.hcmsgId===m.id?`<div class="warn">${esc(CL.hcmsg)}</div>`:''}`};
   const duoCard=m=>{const sl=[...m.a,...m.b],ok=validDuo(m),sel=(i)=>`<select data-m="${m.id}" data-f="dp" data-i="${i}" aria-label="${m.type==='poker'?'':i<2?'甲隊':'乙隊'}球員">${m.type==='poker'?S.players.map(p=>`<option value="${p.id}" ${p.id===sl[i]?'selected':''}>${esc(nmy(p.id))}</option>`).join(''):opts(sl[i])}</select>`;
     const pk=m.type==='poker',tmx=pk&&ok?duoTeams(m):null,t1=tmx?tmx[0]:null,same=(x,y)=>x.length===y.length&&x.every(id=>y.includes(id));
     return `<div class="mt">
     <div class="row"><div class="mtt grow"><i class="gmk"></i><b>${pk?'撲克牌玩法':'2 打 2'}</b><span class="mute mtn">${pk?'每洞換隊':'好球比好球、壞球比壞球'}</span></div><button class="ghost del" data-act="delm" data-id="${m.id}" aria-label="刪除">✕</button></div>
-    ${pk?`<div class="mute" style="margin-top:6px">上一洞實際桿數最好＋最差一隊、中間兩位一隊（同桿往前一洞比）；第 1 洞照總計被讓桿數，最少＋最多一隊（分不出來就手動選）。2 對 2 只比 best 和 total，看實際桿數、不讓桿，贏的隊伍有小鳥以上兩項都加分；另外四個人兩兩一對一（六組，同隊也比），用下面的讓桿。</div>
+    ${pk?`${helpBox('pk'+m.id,`上一洞實際桿數最好＋最差一隊、中間兩位一隊（同桿往前一洞比）；第 1 洞照總計被讓桿數，最少＋最多一隊（分不出來就手動選）。2 對 2 只比 best 和 total，看實際桿數、不讓桿，贏的隊伍有小鳥以上兩項都加分；另外四個人兩兩一對一（六組，同隊也比），用下面的讓桿。<br>讓桿照難度指數分配；先給分是開場就先算給對方，有才加。${m.bon?(p=>`<br>加分：小鳥 ${p.b}、五桿洞老鷹 ${p.e}、四桿洞老鷹 ${p.e4}、信天翁 ${p.a}、一桿進洞 ${p.h} 分（老鷹、信天翁是「設定」頁的分數再加底分 1）。`)(pokerPts()):''}`)}
     ${S.players.length>4?`<div class="mute" style="margin-top:8px">參加的四個人</div><div class="dst" style="margin-top:6px">${sel(0)}${sel(1)}${sel(2)}${sel(3)}</div>`:''}
     ${ok?hcBlock(m,sl):'<div class="warn">四個人要不一樣</div>'}
-    ${t1?(tmx.need?`<div class="gets t1line" style="margin-top:10px"><b>第 1 洞</b>　<span class="mute">讓桿分不出分隊，按「開始記分」時再選</span><button class="ghost t1chg" data-act="t1open" data-id="${m.id}">現在選</button></div>`
+    ${t1?(tmx.need?''
       :`<div class="gets t1line" style="margin-top:10px"><b>第 1 洞</b>　<span>${t1[0].map(id=>esc(nmy(id))).join('、')} <b class="vs">vs.</b> ${t1[1].map(id=>esc(nmy(id))).join('、')}</span>${tmx.man?`<button class="ghost t1chg" data-act="t1open" data-id="${m.id}">重選</button>`:''}</div>`):''}`
     :`<div class="duo"><div><span class="mute">甲隊</span>${sel(0)}${sel(1)}</div><span class="vs">VS</span><div><span class="mute">乙隊</span>${sel(2)}${sel(3)}</div></div>`}
-    ${pk?'':ok?`<div class="mute" style="margin:10px 0 2px">各自被讓幾桿（照難度指數分配，沒讓就 0）</div>
+    ${pk?'':ok?`<div class="tq" style="margin:10px 0 2px">各自被讓幾桿</div>
     <div class="dst">${sl.map(id=>`<label><span>${nm(id)}</span><select class="nsel" data-m="${m.id}" data-f="dst" data-pid="${id}" aria-label="${nm(id)}被讓桿數">${nOpts((m.st||{})[id]||0)}</select><span>桿</span></label>`).join('')}</div>`:'<div class="warn">要選 4 個不同的人</div>'}
     <label class="row" style="margin-top:10px"><input type="checkbox" data-m="${m.id}" data-f="bon" ${m.bon?'checked':''} style="width:20px;height:20px"><span>${pk?'小鳥以上加分':'小鳥以上加分（分數照「設定」頁）'}</span></label>
-    ${pk&&m.bon?(p=>`<div class="mute" style="margin:4px 0 0 30px">小鳥 ${p.b}、五桿洞老鷹 ${p.e}、四桿洞老鷹 ${p.e4}、信天翁 ${p.a}、一桿進洞 ${p.h} 分（老鷹、信天翁是「設定」頁的分數再加底分 1）</div>`)(pokerPts()):''}
+
     ${pk?'':`<label class="row" style="margin-top:8px"><input type="checkbox" data-m="${m.id}" data-f="tot" ${m.tot?'checked':''} style="width:20px;height:20px"><span>好壞球比完再比兩人總桿（每洞多一分）</span></label>`}
     <div class="row" style="margin-top:10px"><span class="stk">${pk?'每分':'每洞'}</span><input class="stkin" type="number" inputmode="numeric" style="width:calc(14px + 78*var(--r))" data-m="${m.id}" data-f="stake" value="${m.stake}" aria-label="${pk?'每分金額':'每洞金額'}">
     ${pk?'':`<select data-m="${m.id}" data-f="share" aria-label="輸贏算法"><option value="0" ${m.share?'':'selected'}>每人各算一注</option><option value="1" ${m.share?'selected':''}>整隊共一注平分</option></select>`}</div>
@@ -686,17 +696,17 @@ function viewMatch(){
   <button data-act="duo" class="qb gt-duo" ${S.players.length<4?'disabled':''}>2 打 2（好球比好球、壞球比壞球）</button>
   <button data-act="poker" class="qb gt-poker" ${S.players.length<4?'disabled':''}>撲克牌玩法（每洞換隊）</button></div>
   ${S.players.length<4?'<div class="mute" style="margin-top:6px">2 打 2 和撲克牌玩法需要 4 位球員</div>':''}
-  <div class="mute" style="margin-top:8px">已存在的組合不會重複建立。建好後在下面各組調整：一打多選誰一打多、打誰，個人 PK 調讓桿數。</div></div>
+  ${helpBox('qc','已存在的組合不會重複建立。建好後在下面各組調整：一打多選誰一打多、打誰，個人 PK 調讓桿數。')}</div>
   <div class="card"><h2>抓球組合（${S.matches.length}）</h2>
   ${S.matches.length?'<div class="mlist">'+S.matches.map((m,i,all)=>{const gk=x=>x.type==='team'?'team':x.type==='duo'?'duo':x.type==='poker'?'poker':'pk',k=gk(m);let alt=false;for(let j=i-1;j>=0&&gk(all[j])===k;j--)alt=!alt;
     return (m.type==='team'?teamCard(m):isDuo(m)?duoCard(m):`<div class="mt"><div class="mtag"><i class="gmk"></i>個人 PK</div>
-    <div class="row"><select data-m="${m.id}" data-f="g" aria-label="讓桿方">${opts(m.g)}</select><span>讓</span><select data-m="${m.id}" data-f="r" aria-label="受讓方">${opts(m.r)}</select></div>
+    <div class="row"><select data-m="${m.id}" data-f="g" aria-label="讓桿方">${opts(m.g,m.r)}</select><span>讓</span><select data-m="${m.id}" data-f="r" aria-label="受讓方">${opts(m.r,m.g)}</select></div>
     <div class="row prow" style="margin-top:8px"><select class="nsel" data-m="${m.id}" data-f="n" aria-label="讓桿數">${nOpts(m.n)}</select><span>桿</span>
     <span class="stkg"><span class="stk">每洞</span><input class="stkin" type="number" inputmode="numeric" style="width:calc(14px + 74*var(--r))" data-m="${m.id}" data-f="stake" value="${m.stake}" aria-label="每洞金額"></span>
     <button class="ghost" data-act="swap" data-id="${m.id}" aria-label="對調">⇄</button><button class="ghost del" data-act="delm" data-id="${m.id}" aria-label="刪除">✕</button></div>
     ${m.g===m.r?'<div class="warn">同一人不能自己抓自己</div>':''}
   </div>`).replace('<div class="mt"',`<div class="mt gt-${k}${alt?' alt':''}"`)}).join('')+'</div>':'<div class="mute">還沒有組合，用上面的按鈕建立。</div>'}
-  <div class="mute" style="margin-top:10px">建立組合時會照「讓桿紀錄」頁的設定自動帶入桿數（2 打 2 的讓桿在上面直接設）。這裡改的只算這一場，不會改到「讓桿紀錄」頁。</div></div>
+  ${S.matches.length?helpBox('ml','建立組合時會照「讓桿紀錄」頁的設定自動帶入桿數（2 打 2 的讓桿在上面直接設，照難度指數分配，沒讓就 0）。這裡改的只算這一場，不會改到「讓桿紀錄」頁。'):''}</div>
   <button class="pri wide" data-act="gotab" data-t="score">開始記分 ›</button>`;
 }
 
@@ -726,6 +736,7 @@ function viewScore(){
   ${h<17&&S.players.length&&S.players.every(p=>S.holes.every((_,i)=>sc(p.id,i)!=null))?'<button class="wide pri" data-act="gotab" data-t="result">看結算 ›</button>':''}
   <div class="card"><h2>記分卡</h2><div class="tw"><table class="sc"><tr><th>洞</th>${S.holes.map((_,i)=>`<th class="${i===h?'cur':''}" data-act="goto" data-h="${i}">${i+1}</th>`).join('')}<th>總</th><th>成績</th></tr>
   <tr class="mute"><td>Par</td>${S.holes.map((x,i)=>`<td class="${i===h?'cur':''}">${x.par}</td>`).join('')}<td>${S.holes.reduce((a,x)=>a+x.par,0)}</td><td></td></tr>
+  <tr class="mute hcp"><td>HCP</td>${S.holes.map((x,i)=>`<td class="${i===h?'cur':''}">${x.idx}</td>`).join('')}<td></td><td></td></tr>
   ${S.players.map(p=>`<tr><td>${esc(p.name)}</td>${S.holes.map((_,i)=>`<td class="${i===h?'cur':''}" data-act="goto" data-h="${i}"><span class="mk ${sclass(sc(p.id,i),S.holes[i].par)}">${sc(p.id,i)??'·'}</span></td>`).join('')}<td class="num"><b>${S.holes.reduce((a,_,i)=>a+(sc(p.id,i)||0),0)||'·'}</b></td>${toParCell(p.id)}</tr>`).join('')}
   </table></div><div class="legend"><span><i class="mk sA"></i>一桿進洞／信天翁</span><span><i class="mk sE"></i>老鷹</span><span><i class="mk sB"></i>小鳥</span><span><i class="mk sG"></i>柏忌</span><span><i class="mk sD"></i>雙柏忌以上</span></div></div>`;
 }
@@ -955,7 +966,7 @@ function summary(){
 // 分享圖片只放成績（記分卡），不含輸贏金額
 function drawShare(){
   const W=1080,pad=56,F='"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif',D='"Barlow Semi Condensed","Barlow",'+F,n=S.players.length;
-  const RH=58,top=230,H=top+(n+2)*RH+140;
+  const RH=58,top=230,H=top+(n+3)*RH+140;
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
   const BAND='#0c3a2a',IV='#f3efe4',IVM='rgba(243,239,228,.66)',BR='#a3824a',INK='#121c17',MU='#737a75',LN='#e1ded5',L2='#ecebe5';
   const COL={sA:BR,sE:BR,sB:'#b3362b',sP:INK,sG:'#2f557f',sD:'#1c2f4a'};
@@ -971,19 +982,20 @@ function drawShare(){
   x.save();x.beginPath();x.rect(0,0,W,168);x.clip();x.strokeStyle=BR;x.globalAlpha=.3;x.lineWidth=1.5;for(let k=0;k<7;k++){x.beginPath();x.ellipse(890,70,40+k*34,22+k*19,-.18,0,Math.PI*2);x.stroke()}x.restore();
   tx('高爾夫成績',pad,66,50,IV,{w:700});
   const d=new Date();tx(`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`+(S.course?'　'+S.course:''),pad,122,28,IVM,{max:W-pad*2});
-  const cx0=pad/2,cw0=W-pad,ch=(n+2)*RH+16;let y=top;
+  const cx0=pad/2,cw0=W-pad,ch=(n+3)*RH+16;let y=top;
   x.save();rr(cx0,y-RH/2-8,cw0,ch,18);x.fillStyle='#fff';x.fill();x.clip();x.fillStyle=BAND;x.fillRect(cx0,y-RH/2-8,cw0,RH+8);x.restore();
   rr(cx0,y-RH/2-8,cw0,ch,18);x.strokeStyle=LN;x.lineWidth=2;x.stroke();
   const c0=214,cw=38,pars=S.holes.map(h=>h.par);
   const row=(label,vals,total,diff,opt={})=>{
     tx(label,pad,y,opt.head?24:27,opt.head?IV:opt.mute?MU:INK,{max:c0-pad-14,w:opt.head||opt.mute?500:600});
     vals.forEach((v,i)=>{const k=opt.pl&&v!=null?sclass(v,pars[i]):'';mark(k,c0+cw*i+cw/2,y,14);
-      tx(String(v??'·'),c0+cw*i+cw/2,y+1,opt.head?22:24,k==='sA'?'#fff':opt.head?IV:opt.mute?MU:k?COL[k]:INK,{a:'center',d:1,w:k&&k!=='sP'?700:500})});
+      tx(String(v??'·'),c0+cw*i+cw/2,y+1,opt.head||opt.sm?22:24,k==='sA'?'#fff':opt.head?IV:opt.mute?MU:k?COL[k]:INK,{a:'center',d:1,w:k&&k!=='sP'?700:500})});
     tx(String(total),W-pad-74,y,opt.head?22:30,opt.head?IV:opt.mute?MU:INK,{a:'right',d:1,w:opt.head?500:700});
     if(diff)tx(diff,W-pad-4,y,24,MU,{a:'right',d:1,w:600});
     if(!opt.head&&!opt.last){x.fillStyle=L2;x.fillRect(pad,y+RH/2,W-pad*2,2)}y+=RH};
   row('洞',S.holes.map((_,i)=>i+1),'總','',{head:1});
   row('Par',pars,pars.reduce((a,b)=>a+b,0),'',{mute:1});
+  row('HCP',S.holes.map(h=>h.idx),'','',{mute:1,sm:1});
   S.players.forEach((p,pi)=>{const v=S.holes.map((_,i)=>sc(p.id,i)),t=v.reduce((a,b)=>a+(b||0),0),dd=v.reduce((a,b,i)=>a+(b==null?0:b-pars[i]),0);
     row(p.name,v,t||'·',t?(dd>0?'+'+dd:dd<0?'−'+(-dd):'E'):'',{pl:1,last:pi===n-1})});
   let lx=pad;const ly=y+42;[['sA','一桿進洞／信天翁'],['sE','老鷹'],['sB','小鳥'],['sG','柏忌'],['sD','雙柏忌以上']].forEach(([k,t])=>{mark(k,lx+11,ly,9);lx+=34;lx+=tx(t,lx,ly,22,MU)+34});
@@ -1079,7 +1091,7 @@ window.addEventListener('online',()=>{CL.bookPending='';syncBook()});
 function roundData(){
   const sm=summary(),pars=S.holes.map(h=>h.par);
   const cc=curCourse();
-  return {ts:Date.now(),date:ymd(),course:S.course||'',nines:cc?.nines&&Object.keys(cc.nines).length>1?`${S.nineF} + ${S.nineB}`:'',pars,
+  return {ts:Date.now(),date:ymd(),course:S.course||'',nines:cc?.nines&&Object.keys(cc.nines).length>1?`${S.nineF} + ${S.nineB}`:'',pars,idx:S.holes.map(h=>h.idx),
     players:S.players.map(p=>{const s=S.holes.map((_,i)=>sc(p.id,i));return {name:p.name,s,total:s.reduce((a,b)=>a+(b||0),0),done:s.every(v=>v!=null)}}),
     tot:sm.tot.map(x=>({name:x.name,v:x.v})),lines:sm.lines.map(l=>({t:l.t,r:l.r,d:l.d}))};
 }
@@ -1108,6 +1120,7 @@ function needLogin(what){
 function scoreTable(r){
   return `<div class="tw" style="margin-top:8px"><table class="sc"><tr><th>洞</th>${r.pars.map((_,i)=>`<th>${i+1}</th>`).join('')}<th>總</th></tr>
   <tr class="mute"><td>Par</td>${r.pars.map(p=>`<td>${p}</td>`).join('')}<td>${r.pars.reduce((a,b)=>a+b,0)}</td></tr>
+  ${r.idx&&r.idx.length===r.pars.length?`<tr class="mute hcp"><td>HCP</td>${r.idx.map(v=>`<td>${v}</td>`).join('')}<td></td></tr>`:''}
   ${r.players.map(p=>`<tr><td>${esc(p.name)}</td>${p.s.map((v,i)=>`<td><span class="mk ${sclass(v,r.pars[i])}">${v??'·'}</span></td>`).join('')}<td class="num"><b>${p.total||'·'}</b></td></tr>`).join('')}</table></div>`;
 }
 function viewHist(){
@@ -1272,6 +1285,7 @@ app.addEventListener('click',e=>{
   else if(a==='gohist'){S.tab='hist'}
   else if(a==='gotab'){const nd=el.dataset.t==='score'&&t1Need();if(nd){CL.t1q=nd.id;CL.t1next='score'}else{S.tab=el.dataset.t;window.scrollTo(0,0)}}
   else if(a==='t1open'){CL.t1q=id;CL.t1next=null}
+  else if(a==='help'){CL.help=CL.help||{};CL.help[el.dataset.k]=!CL.help[el.dataset.k]}
   else if(a==='t1skip'){CL.t1q=null;if(CL.t1next){S.tab=CL.t1next;CL.t1next=null;window.scrollTo(0,0)}}
   else if(a==='newgame'){
     const has=S.players.some(p=>S.holes.some((_,i)=>sc(p.id,i)!=null));
@@ -1374,6 +1388,7 @@ function start(d){
   if(S.bonus.a==null)S.bonus.a=7;
   if(!Array.isArray(S.hidden))S.hidden=[];
   (S.matches||[]).forEach(m=>{if(m.type==='duo'&&m.rot){m.type='poker';m.tot=true;delete m.rot}
+    if(!m.type&&m.g&&m.g===m.r){const o=(S.players||[]).find(p=>p.id!==m.g);if(o)m.r=o.id} // 個人 PK 不能自己對自己
     if(m.type==='poker'){if(m.hc)Object.keys(m.hc).forEach(k=>{if(!m.hc[k].n&&!(m.hp&&m.hp[k]&&m.hp[k].n))delete m.hc[k]});if(m.hp)Object.keys(m.hp).forEach(k=>{if(!m.hp[k].n&&!(m.hc&&m.hc[k]))delete m.hp[k]});m.share=false}delete m.pts}); // 舊的「2 打 2＋每洞換隊」轉成撲克牌玩法
   if(S.active===undefined)S.active=Object.values(S.scores||{}).some(a=>a&&a.some(v=>v!=null));
   S._rc=false;render();
