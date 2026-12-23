@@ -209,7 +209,7 @@ details[open] summary::before{transform:rotate(45deg)}
 .live.lblk .lvh{color:color-mix(in srgb,var(--ma) 80%,var(--ink));font-size:calc(13*var(--r));font-weight:700}
 .live.lblk .psub2{border-top:1px solid color-mix(in srgb,var(--ma) 30%,var(--line));margin-top:12px;padding-top:10px}
 @container blk (max-width:19.5em){.card .live .ptab{column-gap:10px}}
-@container blk (max-width:18em){.card .live .ptab{grid-template-columns:repeat(3,minmax(max-content,1fr))}.card .live .ptab>.pn{grid-column:1/-1;text-align:left}.card .live .ptab>.pn:empty{display:none}.card .live .ptot{grid-template-columns:repeat(2,max-content)}.card .live .ptot .pt .pn{padding-left:0}.card .live .ptab .p2s{grid-row:auto}.card .live .ptab .p2b{display:block}}
+@container blk (max-width:18em){.card .live .ptab{grid-template-columns:repeat(3,max-content)}.card .live .ptab>.pn{grid-column:1/-1;text-align:left}.card .live .ptab>.pn:empty{display:none}.card .live .ptot{grid-template-columns:repeat(2,max-content)}.card .live .ptot .pt .pn{padding-left:0}.card .live .ptab .p2s{grid-row:auto}.card .live .ptab .p2b{display:block}}
 @container blk (max-width:17em){.card .lv{grid-template-columns:max-content auto minmax(0,1fr)}.card .lv .la,.card .lv .lb{white-space:normal}.card .lv>:nth-child(4n){grid-column:1/-1;padding-left:0;margin-bottom:6px}}
 @container card (max-width:15em){.card .mt .t1line>span{white-space:normal}.card .rh{grid-template-columns:auto 1fr}.card .rh>span:last-child{grid-column:2;text-align:left;white-space:normal}}
 .lv .lrot{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}.lv .lrh{color:var(--mute);font-size:calc(13*var(--r))}
@@ -238,13 +238,13 @@ button.ghost.hlp{padding:3px 12px 3px 8px;border-color:var(--line);color:var(--m
 .rotd{margin-top:10px}
 .ptab{display:grid;grid-template-columns:1fr auto auto auto;gap:8px 14px;align-items:baseline;margin-top:10px;padding-top:8px;border-top:1px solid var(--line2)}.ptab>*:not(:first-child):nth-child(4n+2),.ptab>*:nth-child(4n+3),.ptab>*:nth-child(4n){text-align:right}
 .ptab small{display:block;font-size:calc(11*var(--r));color:var(--mute);font-weight:400}.ptab b{font-size:calc(18*var(--r))}
-.live .ptab{margin-top:0;padding-top:0;border:0;gap:12px 18px;column-gap:clamp(18px,7cqi,40px);grid-template-columns:max-content repeat(3,minmax(max-content,1fr))}.live .ptab b{font-size:calc(15*var(--r))}
+.live .ptab{margin-top:0;padding-top:0;border:0;gap:12px 18px;column-gap:clamp(18px,7cqi,40px);grid-template-columns:repeat(4,max-content);justify-content:space-between}.live .ptab b{font-size:calc(15*var(--r))}
 .psub{font-size:calc(12*var(--r));color:var(--ink2);font-weight:600;margin:14px 0 4px}.lvh+.psub{margin-top:0}
-.live .ptab>*{text-align:right}.live .ptab>span.pn{text-align:left}.ptot{display:grid;grid-template-columns:repeat(4,max-content);gap:10px 12px;justify-content:start;align-items:baseline}.ptot .pt{display:contents}.ptot .pn,.ptot b{white-space:nowrap}.ptot b{font-size:calc(15*var(--r));text-align:right}.ptot .pt:nth-child(2n) .pn{padding-left:28px;padding-left:clamp(28px,8cqi,44px)}
+.live .ptab>*{text-align:center}.live .ptab>span.pn{text-align:left}.ptot{display:grid;grid-template-columns:repeat(4,max-content);gap:10px 12px;justify-content:start;align-items:baseline}.ptot .pt{display:contents}.ptot .pn,.ptot b{white-space:nowrap}.ptot b{font-size:calc(15*var(--r));text-align:right}.ptot .pt:nth-child(2n) .pn{padding-left:28px;padding-left:clamp(28px,8cqi,44px)}
 /* 記分頁輸贏數字（Z 2026-12-23：怕長輩看不清楚）：粗體、分數字放大並跟金額同色 */
 .live .lv .num{font-weight:700;font-size:calc(15*var(--r))}.live .ptab .num{font-weight:700}
 .live .ptab small,.live .ptot small{font-size:calc(13*var(--r));font-weight:700;color:var(--mute);margin-top:1px}
-.live .ptab .p2s{grid-row:span 2;align-self:center}.live .ptab>.pd,.live .ptot .pd{text-align:center;align-self:center}.live .lv>.num.mute{text-align:center}.live .ptab .p2b{display:none}.ptot small{display:block;font-size:calc(11*var(--r));color:var(--mute);font-weight:400}
+.live .ptab .p2s{grid-row:span 2;align-self:center}.live .ptab>.pd{text-align:center;align-self:center}.live .ptot .pd{text-align:center;align-self:baseline}.live .lv>.num.mute{text-align:center}.live .ptab .p2b{display:none}.ptot small{display:block;font-size:calc(11*var(--r));color:var(--mute);font-weight:400}
 @media (min-width:600px){.ptot{grid-template-columns:repeat(8,max-content)}.ptot .pt:not(:first-child) .pn{padding-left:28px;padding-left:clamp(28px,6cqi,44px)}}
 .live .ptab>.psep{grid-column:1/-1;text-align:left;display:flex;align-items:center;gap:8px;font-size:calc(11*var(--r));line-height:1;color:var(--brass);font-weight:700}.live .ptab>.psep::before,.live .ptab>.psep::after{content:"";flex:1;border-top:2px solid color-mix(in srgb,var(--brass) 45%,var(--line))}.psep i{font-style:normal}.rotd summary{cursor:pointer;color:var(--brass);font-weight:600;padding:6px 0}
 .rh{display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line2);font-size:calc(14*var(--r))}.rh>span:last-child{text-align:right;white-space:nowrap}
@@ -598,7 +598,7 @@ function saveProfile(){if(CL.user&&window.FBX)FBX.putMeta(CL.user.uid,'profile',
 function meField(){const kn=knownNames();if(CL.me&&!kn.includes(CL.me))kn.unshift(CL.me);
   return kn.length?`<select id="meIn" class="grow" aria-label="我的名字"><option value="">（選你的名字）</option>${kn.map(n=>`<option ${n===CL.me?'selected':''}>${esc(n)}</option>`).join('')}</select>`
     :`<input id="meIn" class="grow" placeholder="你的名字" autocomplete="off" aria-label="我的名字">`}
-const APPV='12/24 11:30';
+const APPV='12/24 12:00';
 function viewHome(){
   const d=new Date(),wk='日一二三四五六'[d.getDay()];
   const me=CL.me;let kpi='';
