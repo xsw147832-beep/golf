@@ -218,7 +218,10 @@ details[open] summary::before{transform:rotate(45deg)}
 .hxadd{width:100%;margin-top:8px;color:var(--green)}
 .t1pick{margin-top:10px;padding:12px 12px;border-radius:8px;background:var(--green2)}/* 要使用者回答的問句（問句＋選項）：大字、和說明分開（Z 2026-12-23） */
 /* 金額（每洞／每分／預設金額）：重要選項，標籤和數字放大加粗（Z 2026-12-23） */
-.stk{font-size:calc(16*var(--r));font-weight:700;color:var(--ink);white-space:nowrap}input.stkin{font-family:var(--fd);font-size:calc(19*var(--r));font-weight:700;text-align:right;padding-left:6px;padding-right:8px;border-color:var(--brass);border-width:1.5px;min-width:0;flex:none}
+.stk{font-size:calc(16*var(--r));font-weight:700;color:var(--ink);white-space:nowrap}/* 「A 讓 B」左邊的人名靠右貼著「讓」，箭頭移到左邊（Z 2026-12-25） */
+select.gsel{text-align:right;text-align-last:right;background-position:left 10px center;padding-left:28px;padding-right:12px}
+input.stkin::-webkit-inner-spin-button,input.stkin::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input.stkin{-moz-appearance:textfield;appearance:textfield;font-family:var(--fd);font-size:calc(19*var(--r));font-weight:700;text-align:center;padding-left:6px;padding-right:6px;border-color:var(--brass);border-width:1.5px;min-width:0;flex:none}
 .ovl{position:fixed;inset:0;z-index:30;background:rgba(8,16,12,.55);display:flex;align-items:center;justify-content:center;padding:16px}
 .ovbox{background:var(--card);border:1px solid var(--line);border-radius:16px;max-width:420px;width:100%;padding:20px 18px 12px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
 .t1col{display:flex;flex-direction:column;gap:8px;margin-top:14px}.t1col .t1o{width:100%;flex:none;white-space:normal;text-align:center}.t1o .vs{color:var(--brass);margin:0 6px}.t1o.on .vs{color:inherit}
@@ -598,7 +601,7 @@ function saveProfile(){if(CL.user&&window.FBX)FBX.putMeta(CL.user.uid,'profile',
 function meField(){const kn=knownNames();if(CL.me&&!kn.includes(CL.me))kn.unshift(CL.me);
   return kn.length?`<select id="meIn" class="grow" aria-label="我的名字"><option value="">（選你的名字）</option>${kn.map(n=>`<option ${n===CL.me?'selected':''}>${esc(n)}</option>`).join('')}</select>`
     :`<input id="meIn" class="grow" placeholder="你的名字" autocomplete="off" aria-label="我的名字">`}
-const APPV='12/24 12:00';
+const APPV='12/25 12:30';
 function viewHome(){
   const d=new Date(),wk='日一二三四五六'[d.getDay()];
   const me=CL.me;let kpi='';
@@ -664,7 +667,7 @@ function viewMatch(){
   const hcBlock=(m,sl)=>{const inS=k=>k.split('|').every(id=>sl.includes(id)),keys=[...new Set([...Object.keys(m.hc||{}),...Object.keys(m.hp||{})])].filter(inS);
     const o4=v=>sl.map(id=>`<option value="${id}" ${id===v?'selected':''}>${esc(nmy(id))}</option>`).join('');
     const ent=k=>{const hc=(m.hc||{})[k],hp=(m.hp||{})[k],A=hxA(m,k),B=k.split('|').find(id=>id!==A),rev=hp&&hp.n>0&&hp.g!==A;
-      return `<div class="hx"><div class="row"><select data-m="${m.id}" data-f="hxp" data-k="${k}" data-i="0" aria-label="誰讓">${o4(A)}</select><span>讓</span><select data-m="${m.id}" data-f="hxp" data-k="${k}" data-i="1" aria-label="讓誰">${o4(B)}</select><button class="ghost del" data-act="hxdel" data-id="${m.id}" data-k="${k}" aria-label="刪除這筆">✕</button></div>
+      return `<div class="hx"><div class="row"><select class="gsel" data-m="${m.id}" data-f="hxp" data-k="${k}" data-i="0" aria-label="誰讓">${o4(A)}</select><span>讓</span><select data-m="${m.id}" data-f="hxp" data-k="${k}" data-i="1" aria-label="讓誰">${o4(B)}</select><button class="ghost del" data-act="hxdel" data-id="${m.id}" data-k="${k}" aria-label="刪除這筆">✕</button></div>
       <div class="row hxn"><span class="hxl">讓</span><select class="nsel" data-m="${m.id}" data-f="hcn" data-k="${k}" data-g="${A}" aria-label="讓幾桿">${nOpts(hc?hc.n:0)}</select><span>桿</span></div>
       <div class="row hxn"><span class="hxl">${rev?`反過來 ${esc(nmy(B))} 先給 ${esc(nmy(A))}`:'先給'}</span><select class="nsel" data-m="${m.id}" data-f="hpn" data-k="${k}" data-g="${rev?B:A}" aria-label="先給幾分">${nOpts(hp?hp.n:0)}</select><span>分</span></div></div>`};
     return `<div class="tq" style="margin:12px 0 2px">一對一的讓桿、先給分</div>
@@ -700,7 +703,7 @@ function viewMatch(){
   <div class="card"><h2>抓球組合（${S.matches.length}）</h2>
   ${S.matches.length?'<div class="mlist">'+S.matches.map((m,i,all)=>{const gk=x=>x.type==='team'?'team':x.type==='duo'?'duo':x.type==='poker'?'poker':'pk',k=gk(m);let alt=false;for(let j=i-1;j>=0&&gk(all[j])===k;j--)alt=!alt;
     return (m.type==='team'?teamCard(m):isDuo(m)?duoCard(m):`<div class="mt"><div class="mtag"><i class="gmk"></i>個人 PK</div>
-    <div class="row"><select data-m="${m.id}" data-f="g" aria-label="讓桿方">${opts(m.g,m.r)}</select><span>讓</span><select data-m="${m.id}" data-f="r" aria-label="受讓方">${opts(m.r,m.g)}</select></div>
+    <div class="row"><select class="gsel" data-m="${m.id}" data-f="g" aria-label="讓桿方">${opts(m.g,m.r)}</select><span>讓</span><select data-m="${m.id}" data-f="r" aria-label="受讓方">${opts(m.r,m.g)}</select></div>
     <div class="row prow" style="margin-top:8px"><select class="nsel" data-m="${m.id}" data-f="n" aria-label="讓桿數">${nOpts(m.n)}</select><span>桿</span>
     <span class="stkg"><span class="stk">每洞</span><input class="stkin" type="number" inputmode="numeric" style="width:calc(14px + 74*var(--r))" data-m="${m.id}" data-f="stake" value="${m.stake}" aria-label="每洞金額"></span>
     <button class="ghost" data-act="swap" data-id="${m.id}" aria-label="對調">⇄</button><button class="ghost del" data-act="delm" data-id="${m.id}" aria-label="刪除">✕</button></div>
@@ -1226,13 +1229,24 @@ setTimeout(checkUpdate,1500);
 // 鎖住縮放：連點兩下不放大、雙指不縮放（iOS 有時不理 user-scalable=no，所以再擋一次）
 {let lt=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lt<350&&!e.target.closest('input,select,textarea')){e.preventDefault();e.target.closest('button,[data-act],label,summary')?.click()}lt=n},{passive:false});
  for(const g of['gesturestart','gesturechange'])document.addEventListener(g,e=>e.preventDefault(),{passive:false})}
+// 重畫畫面時保持捲動位置：iPhone Safari 重畫後有時會自己跳回上面（Z 2026-12-25）。
+// 要回頂端的動作會在 render() 之前先 scrollTo(0,0)，所以這裡記下的就是 0，不受影響。
+const KY={y:0,until:0,touch:false};
+addEventListener('touchstart',()=>{KY.touch=true;KY.until=0},{passive:true});
+['wheel','keydown','mousedown'].forEach(t=>addEventListener(t,()=>{KY.until=0},{passive:true}));
+addEventListener('touchend',()=>{KY.touch=false},{passive:true});
+addEventListener('touchcancel',()=>{KY.touch=false},{passive:true});
+addEventListener('scroll',()=>{if(!KY.touch&&performance.now()<KY.until&&Math.abs(scrollY-KY.y)>2)scrollTo(0,KY.y)},{passive:true});
+function keepY(y){KY.y=y;KY.until=performance.now()+600;const fix=()=>{if(!KY.touch&&performance.now()<KY.until&&Math.abs(scrollY-y)>2)scrollTo(0,y)};fix();requestAnimationFrame(()=>{fix();requestAnimationFrame(fix)})}
 function render(){
+  const y0=scrollY;
   S.matches.forEach(m=>{if(m.type==='poker')pokerSync(m)});
   document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.tab));{const nv=document.getElementById('nav'),cb=nv&&nv.querySelector('[aria-current=true]');if(cb&&nv.scrollWidth>nv.clientWidth+1){const l=cb.getBoundingClientRect().left-nv.getBoundingClientRect().left+nv.scrollLeft,r=l+cb.offsetWidth;if(l<nv.scrollLeft||r>nv.scrollLeft+nv.clientWidth)nv.scrollLeft=Math.max(0,l-(nv.clientWidth-cb.offsetWidth)/2)}}
   document.getElementById('hsub').textContent=!S.active?'按「開始比賽」開始新的一場':S.course?`${S.course} · ${courseSub().replace(/&amp;/g,'&')}`:'尚未選球場 · 到「設定」選擇';
   const gate=['match','score','result'].includes(S.tab)?(!S.active?`<div class="card" style="text-align:center"><div class="mute">還沒開始比賽</div><button class="pri" data-act="startgame" style="margin-top:10px;width:100%;padding:12px">開始比賽</button></div>`
     :S.players.length<2?`<div class="card"><div class="mute">先到「設定」加入至少兩位球員。</div><button data-act="gosetup" style="margin-top:8px">去設定 ›</button></div>`:''):'';
   document.getElementById('app').innerHTML=(gate||({setup:viewSetup,match:viewMatch,score:viewScore,result:viewResult,hist:viewHist,book:viewBook})[S.tab]())+(CL.t1q?t1Dialog():'');
+  keepY(y0);
   save();syncBook();
 }
 // 讓桿記憶：用兩人的名字當鍵，記住誰讓誰幾桿；下次同名的人建立組合時自動帶入
