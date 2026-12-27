@@ -37,6 +37,12 @@ button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--bline);background:var(--bbg);border-radius:10px;padding:9px 14px;min-height:44px;font-weight:600;color:var(--ink);box-shadow:var(--bsh);transition:background-color .15s,border-color .15s,box-shadow .15s,transform .08s}
 @media (hover:hover){button:hover{background:var(--bbgh)}}
 button:active{background:var(--bbga);box-shadow:var(--bsha);transform:translateY(1px)}
+/* 按下去馬上變色、放開才慢慢回來，手感比較跟手（Z 2026-12-27：回饋感不絲滑） */
+button:active,nav button:active{transition-duration:0s}
+/* 震動回饋（Z 2026-12-27）：iPhone 網頁不能直接叫震動；Safari 的 switch 開關被手指真的點到時會震一下，
+   所以 iPhone 上在按鈕蓋一層透明 label 連到這個看不見的 switch。Android 用 navigator.vibrate。 */
+#hsw{position:fixed;top:0;left:0;margin:0;opacity:0;pointer-events:none;z-index:-1}
+button.hap{position:relative}.hapl{position:absolute;inset:0;z-index:1;border-radius:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button.pri{background:var(--pbg);border-color:var(--green);color:var(--on);font-weight:700;letter-spacing:.03em;box-shadow:var(--psh)}
 @media (hover:hover){button.pri:hover{background:var(--green-h)}}
 button.pri:active{background:var(--green);box-shadow:var(--psha)}
@@ -308,6 +314,7 @@ button.wide{display:block;width:100%;min-height:52px;font-size:calc(17*var(--r))
 #adlg input{margin-bottom:10px}
 </style>
 <main id="app"></main>
+<input type="checkbox" switch id="hsw" tabindex="-1" aria-hidden="true">
 <style>
 #adlg{position:fixed;inset:0;z-index:21;background:rgba(0,0,0,.55);display:none;overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 16px 16px}
 #adlg.on{display:block}
@@ -615,7 +622,7 @@ function saveProfile(){if(CL.user&&window.FBX)FBX.putMeta(CL.user.uid,'profile',
 function meField(){const kn=knownNames();if(CL.me&&!kn.includes(CL.me))kn.unshift(CL.me);
   return kn.length?`<select id="meIn" class="grow" aria-label="我的名字"><option value="">（選你的名字）</option>${kn.map(n=>`<option ${n===CL.me?'selected':''}>${esc(n)}</option>`).join('')}</select>`
     :`<input id="meIn" class="grow" placeholder="你的名字" autocomplete="off" aria-label="我的名字">`}
-const APPV='12/27 16:10';
+const APPV='12/27 20:50';
 function viewHome(){
   const d=new Date(),wk='日一二三四五六'[d.getDay()];
   const me=CL.me;let kpi='';
@@ -1263,8 +1270,19 @@ function checkUpdate(){
     try{sessionStorage.setItem('golf-upd',m[1])}catch(e){}save();location.reload()}).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 setTimeout(checkUpdate,1500);
+// 震動回饋：大部分按鈕（淺色文字按鈕除外）按下去震一下
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const HAPSEL='button:not(.ghost):not([disabled]),button.clrh';
+function addHap(root){if(!IOS||!root)return;root.querySelectorAll(HAPSEL).forEach(b=>{if(b.querySelector(':scope>.hapl'))return;b.classList.add('hap');b.insertAdjacentHTML('beforeend','<label for="hsw" class="hapl" aria-hidden="true"></label>')})}
+addHap(document.getElementById('nav'));
+document.addEventListener('click',e=>{if(IOS||!navigator.vibrate)return;const b=e.target.closest&&e.target.closest(HAPSEL);if(b&&b.closest('#app,#nav'))try{navigator.vibrate(10)}catch(_){}},true);
+{const hs=document.getElementById('hsw');hs&&hs.addEventListener('focus',()=>hs.blur())}
+// 點到透明 label 時，switch 要等這次點擊整個跑完才會切換（才會震）；如果馬上重畫，label 先被拿掉就不會震。
+// 所以這種點擊的重畫延到下一刻（約 1 毫秒）；狀態照常馬上改。
+const RD={defer:false,pending:false};
+document.addEventListener('click',e=>{if(e.target.classList&&e.target.classList.contains('hapl')&&!RD.defer){RD.defer=true;setTimeout(()=>{RD.defer=false;if(RD.pending){RD.pending=false;render()}},0)}},true);
 // 鎖住縮放：連點兩下不放大、雙指不縮放（iOS 有時不理 user-scalable=no，所以再擋一次）
-{let lt=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lt<350&&!e.target.closest('input,select,textarea')){e.preventDefault();e.target.closest('button,[data-act],label,summary')?.click()}lt=n},{passive:false});
+{let lt=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lt<350&&!e.target.closest('input,select,textarea,.hapl')){e.preventDefault();e.target.closest('button,[data-act],label,summary')?.click()}lt=n},{passive:false});
  for(const g of['gesturestart','gesturechange'])document.addEventListener(g,e=>e.preventDefault(),{passive:false})}
 // 重畫畫面時保持捲動位置：iPhone Safari 重畫後有時會自己跳回上面（Z 2026-12-25）。
 // 要回頂端的動作會在 render() 之前先 scrollTo(0,0)，所以這裡記下的就是 0，不受影響。
@@ -1276,6 +1294,7 @@ addEventListener('touchcancel',()=>{KY.touch=false},{passive:true});
 addEventListener('scroll',()=>{if(!KY.touch&&performance.now()<KY.until&&Math.abs(scrollY-KY.y)>2)scrollTo(0,KY.y)},{passive:true});
 function keepY(y){KY.y=y;KY.until=performance.now()+600;const fix=()=>{if(!KY.touch&&performance.now()<KY.until&&Math.abs(scrollY-y)>2)scrollTo(0,y)};fix();requestAnimationFrame(()=>{fix();requestAnimationFrame(fix)})}
 function render(){
+  if(RD.defer){RD.pending=true;return}
   const y0=scrollY;
   S.matches.forEach(m=>{if(m.type==='poker')pokerSync(m)});
   document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.tab));{const nv=document.getElementById('nav'),cb=nv&&nv.querySelector('[aria-current=true]');if(cb&&nv.scrollWidth>nv.clientWidth+1){const l=cb.getBoundingClientRect().left-nv.getBoundingClientRect().left+nv.scrollLeft,r=l+cb.offsetWidth;if(l<nv.scrollLeft||r>nv.scrollLeft+nv.clientWidth)nv.scrollLeft=Math.max(0,l-(nv.clientWidth-cb.offsetWidth)/2)}}
@@ -1284,6 +1303,7 @@ function render(){
     :!S.players.length?`<div class="card"><div class="mute">先到「設定」加入球員。</div><button data-act="gosetup" style="margin-top:8px">去設定 ›</button></div>`
     :S.tab==='match'&&S.players.length<2?`<div class="card"><div class="mute">抓球要兩位以上球員；一個人打可以直接記分。</div><button data-act="goscore" style="margin-top:8px">直接記分 ›</button></div>`:''):'';
   document.getElementById('app').innerHTML=(gate||({setup:viewSetup,match:viewMatch,score:viewScore,result:viewResult,hist:viewHist,book:viewBook})[S.tab]())+(CL.t1q?t1Dialog():'');
+  addHap(document.getElementById('app'));
   keepY(y0);
   save();syncBook();
 }
@@ -1301,7 +1321,7 @@ const memOf=(solo,id)=>{const e=recall(solo,id);return {id,n:e?e.n:0,rev:!!e&&e.
 function hasMatch(a,b){return S.matches.some(m=>(m.g===a&&m.r===b)||(m.g===b&&m.r===a))}
 function addMatch(a,b){if(a===b||hasMatch(a,b))return;const e=recall(a,b),g=e&&e.g===NM(b)?b:a;S.matches.push({id:uid(),g,r:g===a?b:a,n:e?e.n:0,stake:S.stake})}
 
-document.getElementById('nav').addEventListener('click',e=>{const t=e.target.dataset.tab;if(t){S.tab=t;CL.msg='';CL.del='';CL.ng=false;CL.clr=null;CL.flash='';render()}});
+document.getElementById('nav').addEventListener('click',e=>{const t=e.target.closest('[data-tab]')?.dataset.tab;if(t){S.tab=t;CL.msg='';CL.del='';CL.ng=false;CL.clr=null;CL.flash='';render()}});
 const app=document.getElementById('app');
 app.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;
