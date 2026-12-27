@@ -299,7 +299,10 @@ td.cur{background:var(--green2)}
 .dots{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;margin-top:10px}
 .dot{border-radius:4px;text-align:center;font-family:var(--fd);font-size:calc(12*var(--r));font-weight:600;padding:2px 0 4px;background:var(--line2);color:var(--mute);line-height:1.2}
 .dot.w{background:var(--win);color:var(--on)}.dot.l{background:var(--lose);color:var(--on)}.dot.t{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
-.dot i{font-style:normal;display:block;font-size:calc(6*var(--r));height:9px;letter-spacing:1px;color:var(--brass)}.dot.w i,.dot.l i{color:var(--on);opacity:.8}
+.dot i{font-style:normal;display:block;font-size:calc(6*var(--r));height:9px;letter-spacing:1px;color:var(--brass)}
+.dot .dh{display:block;font-size:calc(11*var(--r));font-weight:500;opacity:.85}.dot .dv{display:block;font-size:calc(15*var(--r));font-weight:700;line-height:1.15;white-space:nowrap}.dot.t .dv{color:var(--mute)}
+.dleg{margin-top:8px;font-size:calc(13*var(--r))}.dkd{font-style:normal;font-size:calc(7*var(--r));color:var(--brass);vertical-align:2px;margin:0 2px}.dk{display:inline-block;min-width:1.4em;text-align:center;border-radius:4px;font-weight:700;color:var(--on)}.dk.w{background:var(--win)}.dk.l{background:var(--lose)}
+@container card (max-width:19em){.dots{grid-template-columns:repeat(6,minmax(0,1fr))}}@container card (max-width:11em){.dots{grid-template-columns:repeat(3,minmax(0,1fr))}}.dot.w i,.dot.l i{color:var(--on);opacity:.8}
 .warn{color:var(--lose);font-size:calc(13*var(--r));margin-top:8px}
 button.wide{display:block;width:100%;min-height:52px;font-size:calc(17*var(--r));font-weight:600;letter-spacing:.04em;margin:4px 0 12px}
 .hero{position:relative;overflow:hidden;background:var(--band);color:var(--bandInk);border-radius:14px;padding:26px 20px 22px;margin:14px 0}
@@ -633,7 +636,7 @@ function saveProfile(){if(CL.user&&window.FBX)FBX.putMeta(CL.user.uid,'profile',
 function meField(){const kn=knownNames();if(CL.me&&!kn.includes(CL.me))kn.unshift(CL.me);
   return kn.length?`<select id="meIn" class="grow" aria-label="我的名字"><option value="">（選你的名字）</option>${kn.map(n=>`<option ${n===CL.me?'selected':''}>${esc(n)}</option>`).join('')}</select>`
     :`<input id="meIn" class="grow" placeholder="你的名字" autocomplete="off" aria-label="我的名字">`}
-const APPV='12/27 21:20';
+const APPV='12/27 23:50';
 function viewHome(){
   const d=new Date(),wk='日一二三四五六'[d.getDay()];
   const me=CL.me;let kpi='';
@@ -775,6 +778,19 @@ function viewScore(){
   </table></div><div class="legend"><span><i class="mk sA"></i>一桿進洞／信天翁</span><span><i class="mk sE"></i>老鷹</span><span><i class="mk sB"></i>小鳥</span><span><i class="mk sG"></i>柏忌</span><span><i class="mk sD"></i>雙柏忌以上</span></div></div>`;
 }
 
+// 結算頁每洞格子（Z 2026-12-27：紅綠格子看不出那洞到底誰贏）：從「我是」那邊看（不在這組就從左邊那方看），
+// 每格寫 +幾分／−幾分／平，綠 = 這邊贏、紅 = 這邊輸，跟上面「付」那行的顏色一致；不靠顏色也看得懂。
+// hs 的 r：1 = A 方贏、-1 = B 方贏、0 平、null 還沒打；u = 那洞幾分（平手累積的倍數已算進去）。hs=null 只出說明；noLeg 只出格子
+function povOf(A,B){const me=CL.me?S.players.find(p=>p.name===CL.me)?.id:null,isMe=!!me&&(A.includes(me)||B.includes(me)),inA=isMe?A.includes(me):true,side=inA?A:B;
+  return {isMe,s:inA?1:-1,X:isMe?(side.length>1?'你們':'你'):side.map(nm).join('、')}}
+// 勝負紀錄也從同一邊寫（w／l 原本是 A 方的）
+const wlTxt=(A,B,w,l,t)=>{const v=povOf(A,B);return `${v.X} ${v.s>0?w:l}勝 ${v.s>0?l:w}負 ${t}和`};
+function holeDots(hs,A,B,dots,extra,noLeg){
+  const {isMe,s,X}=povOf(A,B);
+  const grid=!hs?'':`<div class="dots">${hs.map((x,i)=>{const v=x.r==null?null:x.r?x.r*s*(x.u||1):0;
+    return `<div class="dot ${v==null?'':v>0?'w':v<0?'l':'t'}"><i>${dots?'●'.repeat(Math.min(x.st||0,3)):''}</i><span class="dh">${i+1}</span><b class="dv">${v==null?'–':v?(v>0?'+':'−')+Math.abs(v):'平'}</b></div>`}).join('')}</div>`;
+  if(noLeg)return grid;
+  return `${grid}<div class="mute dleg">${isMe?'從你的角度':`從「${esc(X)}」的角度`}：<span class="dk w">+</span> 綠色是${esc(X)}贏，<span class="dk l">−</span> 紅色是${esc(X)}輸，數字是那洞幾分${dots&&hs&&hs.some(x=>x.st)?'；<i class="dkd">●</i> = 那洞有讓桿':''}。${extra||''}</div>`}
 function viewResult(){
   const ms=S.matches.filter(m=>!m.type&&m.g!==m.r&&P(m.g)&&P(m.r)).map(m=>({m,c:calc(m)}));
   const ts=S.matches.filter(m=>m.type==='team'&&validTeam(m)).map(m=>({m,c:calcTeam(m)}));
@@ -798,24 +814,22 @@ function viewResult(){
     const lead=c.amt>0?m.g:c.amt<0?m.r:null,lose=c.amt>0?m.r:m.g;
     return `<div class="card"><div class="row"><b class="grow">${nm(m.g)} 讓 ${nm(m.r)} ${m.n} 桿</b><span class="mute">每洞 ${m.stake}</span></div>
     <div style="margin-top:4px">${lead?`<span class="lose">${nm(lose)}</span> 付 <span class="win">${nm(lead)}</span> <b class="num">${Math.abs(c.amt).toLocaleString()}</b>`:'目前平手'}
-    <span class="mute"> · ${nm(m.g)} ${c.w}勝 ${c.l}負 ${c.t}和${c.carry?` · 累積 ${c.carry} 洞未分`:''}</span></div>
-    <div class="dots">${c.hs.map((x,i)=>`<div class="dot ${x.r===1?'w':x.r===-1?'l':x.r===0?'t':''}"><i>${'●'.repeat(Math.min(x.st,3))}</i>${i+1}${x.u>1?'×'+x.u:''}</div>`).join('')}</div>
-    <div class="mute" style="margin-top:6px">綠 = ${nm(m.g)} 贏，紅 = ${nm(m.r)} 贏，● = 該洞讓桿</div></div>`}).join('')}
+    <span class="mute"> · ${wlTxt([m.g],[m.r],c.w,c.l,c.t)}${c.carry?` · 累積 ${c.carry} 洞未分`:''}</span></div>
+    ${holeDots(c.hs,[m.g],[m.r],true)}</div>`}).join('')}
   ${ts.map(({m,c})=>{const k=m.mem.length,each=Math.abs(m.share?c.amt/k:c.amt),names=m.mem.map(x=>nm(x.id)).join('、');
     return `<div class="card"><div class="row"><b class="grow">${nm(m.solo)} 一打多：${names}（取最好）</b><span class="mute">每洞 ${m.stake}</span></div>
     <div class="mute">${m.mem.map(x=>x.n?(x.rev?`${nm(x.id)}讓${nm(m.solo)} ${x.n}桿`:`${nm(m.solo)}讓${nm(x.id)} ${x.n}桿`):`${nm(x.id)} 不讓`).join(' · ')}</div>
     <div style="margin-top:4px">${c.amt>0?`<span class="lose">${names}</span> 每人付 <span class="win">${nm(m.solo)}</span> <b class="num">${r0(each).toLocaleString()}</b>`:c.amt<0?`<span class="lose">${nm(m.solo)}</span> 付 <span class="win">${names}</span> 每人 <b class="num">${r0(each).toLocaleString()}</b>`:'目前平手'}
-    <span class="mute"> · ${nm(m.solo)} ${c.w}勝 ${c.l}負 ${c.t}和${c.carry?` · 累積 ${c.carry} 洞未分`:''} · ${m.share?'整隊共一注平分':'每人各算一注'}</span></div>
-    <div class="dots">${c.hs.map((x,i)=>`<div class="dot ${x.r===1?'w':x.r===-1?'l':x.r===0?'t':''}"><i>${'●'.repeat(Math.min(x.st,3))}</i>${i+1}${x.u>1?'×'+x.u:''}</div>`).join('')}</div>
-    <div class="mute" style="margin-top:6px">綠 = ${nm(m.solo)} 贏，紅 = 多人那邊贏。要所有人該洞都有桿數才會算。</div></div>`}).join('')}
+    <span class="mute"> · ${wlTxt([m.solo],m.mem.map(x=>x.id),c.w,c.l,c.t)}${c.carry?` · 累積 ${c.carry} 洞未分`:''} · ${m.share?'整隊共一注平分':'每人各算一注'}</span></div>
+    ${holeDots(c.hs,[m.solo],m.mem.map(x=>x.id),true,'要所有人那洞都有桿數才會算。')}</div>`}).join('')}
   ${ds.map(({m,c})=>{if(m.type==='poker')return rotCard(m,c);const A=m.a.map(nm).join('、'),B=m.b.map(nm).join('、'),each=r0(Math.abs(m.share?c.amt/2:c.amt)).toLocaleString(),gv=[...m.a,...m.b].filter(id=>(m.st||{})[id]);
     return `<div class="card"><div class="row"><b class="grow">2 打 2：${A} 對 ${B}</b><span class="mute">每洞 ${m.stake}</span></div>
     <div class="mute">${gv.length?gv.map(id=>`${nm(id)} 被讓 ${m.st[id]} 桿`).join(' · '):'沒有讓桿'} · ${m.bon?'小鳥以上加分':'不加分'}${m.tot?' · 加比總桿':''}</div>
     <div style="margin-top:4px">${c.amt?`<span class="lose">${c.amt>0?B:A}</span> 每人付 <b class="num">${each}</b> 給 <span class="win">${c.amt>0?A:B}</span>`:'目前平手'}
-    <span class="mute"> · 甲隊${c.net>0?'贏':c.net<0?'輸':'平'} ${Math.abs(c.net)} 分 · ${m.share?'整隊共一注平分':'每人各算一注'}</span></div>
-    ${c.cs.map(x=>`<div class="row" style="margin-top:10px"><b>${x.t}</b><span class="mute grow">甲隊 ${x.w}勝 ${x.l}負 ${x.tie}和${x.carry?` · 累積 ${x.carry} 洞未分`:''}</span><span class="num ${cls(x.net)}">${x.net>0?'+':x.net<0?'−':''}${Math.abs(x.net)} 分</span></div>
-    <div class="dots">${x.hs.map((y,i)=>`<div class="dot ${y.r===1?'w':y.r===-1?'l':y.r===0?'t':''}"><i></i>${i+1}${y.u>1?'×'+y.u:''}</div>`).join('')}</div>`).join('')}
-    <div class="mute" style="margin-top:6px">綠 = 甲隊（${A}）贏，紅 = 乙隊（${B}）贏。四個人該洞都有桿數才會算。</div></div>`}).join('')}`;
+    <span class="mute"> · ${(v=>`${v.X}${c.net*v.s>0?'贏':c.net*v.s<0?'輸':'平'} ${Math.abs(c.net)} 分`)(povOf(m.a,m.b))} · ${m.share?'整隊共一注平分':'每人各算一注'}</span></div>
+    ${c.cs.map(x=>`<div class="row" style="margin-top:10px"><b>${x.t}</b><span class="mute grow">${wlTxt(m.a,m.b,x.w,x.l,x.tie)}${x.carry?` · 累積 ${x.carry} 洞未分`:''}</span>${(n=>`<span class="num ${cls(n)}">${n>0?'+':n<0?'−':''}${Math.abs(n)} 分</span>`)(x.net*povOf(m.a,m.b).s)}</div>
+    ${holeDots(x.hs,m.a,m.b,false,null,true)}`).join('')}
+    ${holeDots(null,m.a,m.b,false,'四個人那洞都有桿數才會算。')}</div>`}).join('')}`;
 }
 
 // 結算頁：撲克牌玩法（每洞換隊），列每人得失分和每洞分隊
