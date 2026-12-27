@@ -243,6 +243,17 @@ input.stkin{-moz-appearance:textfield;appearance:textfield;font-family:var(--fd)
 /* 記分：清除這洞桿數（Z 2026-12-27：不小心點到還沒打的洞） */
 .clrw{text-align:center;margin:2px 0 4px}button.ghost.clrh{min-height:36px;padding:4px 14px;font-size:calc(14*var(--r));color:var(--mute);text-decoration:underline;text-underline-offset:3px}
 button.ghost.clrh.on{color:var(--lose);text-decoration:none;border-color:var(--lose);font-weight:700}.clrn{font-size:calc(13*var(--r));margin-top:4px}
+/* 記分頁「比對」（Z 2026-12-27） */
+.live .lv>.lvr{display:flex;align-items:baseline;gap:8px;min-width:0}.lvr>.num{flex:1 1 auto}.lvr>.num.mute{text-align:center}
+button.cmpb{flex:none;align-self:center;min-height:32px;min-width:0;padding:2px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ma) 50%,var(--line));background:var(--card);box-shadow:none;color:color-mix(in srgb,var(--ma) 85%,var(--ink));font-size:calc(13*var(--r));font-weight:600}
+button.cmpb[aria-expanded=true]{background:color-mix(in srgb,var(--ma) 16%,var(--card))}
+.cmpx{margin-top:12px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--ma) 30%,var(--line))}
+.cmpt{font-weight:700;font-size:calc(14*var(--r))}.cmpn{font-size:calc(12*var(--r));color:var(--mute);margin:2px 0 10px}
+.cmpw{overflow-x:auto}.cmpg{display:grid;grid-template-columns:repeat(5,max-content);justify-content:space-between;column-gap:clamp(10px,4cqi,28px);row-gap:8px;align-items:baseline;font-size:calc(14*var(--r))}
+.cmpg>*{text-align:center;white-space:nowrap}.cmpg>.h{font-size:calc(12*var(--r));color:var(--mute);font-weight:600}.cmpg .num{font-weight:700;font-size:calc(15*var(--r))}.cmpg .cn{font-weight:600;color:var(--ink2)}
+.cdot{font-style:normal;color:var(--brass);margin-left:1px}
+@container blk (max-width:12em){.cmpg{grid-template-columns:repeat(4,max-content)}.cmpg>.cs{display:none}}
+@container blk (max-width:17em){.cmpg{column-gap:6px}.cmpg .cs{font-size:calc(13*var(--r))}.cmpg>.h{font-size:calc(11*var(--r))}}
 button.ghost.hlp{padding:3px 12px 3px 8px;border-color:var(--line);color:var(--mute)}
 .hlp.inl,button.ghost.hlp.inl{margin:0;min-height:28px;min-width:0;padding:2px 10px 2px 6px;gap:5px;font-size:calc(12.5*var(--r));font-weight:500;letter-spacing:0;flex:none}
 .h2r{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -622,7 +633,7 @@ function saveProfile(){if(CL.user&&window.FBX)FBX.putMeta(CL.user.uid,'profile',
 function meField(){const kn=knownNames();if(CL.me&&!kn.includes(CL.me))kn.unshift(CL.me);
   return kn.length?`<select id="meIn" class="grow" aria-label="我的名字"><option value="">（選你的名字）</option>${kn.map(n=>`<option ${n===CL.me?'selected':''}>${esc(n)}</option>`).join('')}</select>`
     :`<input id="meIn" class="grow" placeholder="你的名字" autocomplete="off" aria-label="我的名字">`}
-const APPV='12/27 20:50';
+const APPV='12/27 21:20';
 function viewHome(){
   const d=new Date(),wk='日一二三四五六'[d.getDay()];
   const me=CL.me;let kpi='';
@@ -913,7 +924,25 @@ function liveSecs(ol,h){
   const row=(l,txt)=>`<span class="la">${l.pa.map(id=>`<span class="nw">${nm(id)}</span>`).join('、')}</span><b class="vs">vs.</b><span class="lb">${l.pb.map(id=>`<span class="nw">${nm(id)}</span>`).join('、')}</span>${txt}`;
   return [['pk','個人 PK'],['team','一打多'],['duo','2 打 2']].map(([k,t])=>{const ls=ol.filter(l=>(l.k||'pk')===k);if(!ls.length)return '';
     return `<div class="live lblk gt-${k}"><div class="lvh">${t}</div><div class="psub">本洞（第 ${h+1} 洞）</div><div class="lv">${ls.map(l=>{const m=S.matches.find(x=>x.id===l.mid),q=m&&matchHole(m,h);return row(l,q?liveTxt({...l,...q}):'<span class="num mute">–</span>')}).join('')}</div>
-    <div class="psub psub2">本場總計</div><div class="lv">${ls.map(l=>row(l,liveTxt(l))).join('')}</div></div>`}).join('')}
+    <div class="psub psub2">本場總計</div><div class="lv">${ls.map(l=>row(l,`<span class="lvr">${liveTxt(l)}<button class="cmpb" data-act="cmp" data-id="${l.mid}" aria-expanded="${CL.cmp===l.mid}">${CL.cmp===l.mid?'收起':'比對'}</button></span>`)).join('')}</div>${(m=>m?cmpPanel(m):'')(ls.map(l=>S.matches.find(x=>x.id===l.mid)).find(m=>m&&m.id===CL.cmp))}</div>`}).join('')}
+// 記分頁「比對」（Z 2026-12-27：打到一半，同組用比分手寫的會對不起來）：這一組每洞幾分、累計幾分、累計金額，從「我是」那邊看（不在這組就從左邊的人看）
+function cmpPanel(m){
+  const me=CL.me?S.players.find(p=>p.name===CL.me)?.id:null,H=S.holes;
+  const A=m.type==='team'?[m.solo]:m.type==='duo'?m.a:[m.g],B=m.type==='team'?m.mem.map(x=>x.id):m.type==='duo'?m.b:[m.r];
+  const flip=!!me&&B.includes(me),L=flip?B:A,R=flip?A:B,isMe=!!me&&(A.includes(me)||B.includes(me)),who=isMe?me:L[0],inA=A.includes(who);
+  const gets=(id,h)=>{const ix=H[h].idx;if(m.type==='team'){if(id===m.solo)return m.mem.some(x=>x.rev&&strokesOn(ix,x.n)>0);const x=m.mem.find(y=>y.id===id);return !!x&&!x.rev&&strokesOn(ix,x.n)>0}
+    if(m.type==='duo')return strokesOn(ix,(m.st||{})[id]||0)>0;return id===m.r&&strokesOn(ix,m.n)>0};
+  const sv=(ids,h)=>ids.map(id=>`${sc(id,h)??'–'}${gets(id,h)?'<i class="cdot">•</i>':''}`).join('/');
+  const qs=H.map((_,h)=>matchHole(m,h)),last=qs.reduce((a,q,h)=>q?h:a,-1),pt=v=>v>0?'+'+v:v<0?'−'+(-v):'0',T=ids=>ids.map(id=>`<span class="nw">${esc(nmy(id))}</span>`).join('、');
+  let cp=0,cm=0,dots=false,body='';
+  for(let h=0;h<=last;h++){const q=qs[h],sx=`<span class="cs">${sv(L,h)} : ${sv(R,h)}</span>`;if(L.concat(R).some(id=>gets(id,h)))dots=true;
+    if(!q){body+=`<span class="cn">${h+1}</span>${sx}<span class="mute">–</span><span class="mute">–</span><span class="mute">–</span>`;continue}
+    const p=inA?q.net:-q.net,e=Math.round(p>0?(inA?q.ea:q.eb):p<0?-(inA?q.ea:q.eb):0);cp+=p;cm+=e;
+    body+=`<span class="cn">${h+1}</span>${sx}${p?`<b class="num ${cls(p)}">${pt(p)}</b>`:'<span class="num mute">平</span>'}<b class="num ${cls(cp)}">${pt(cp)}</b><b class="num ${cls(cm)}">${money(cm)}</b>`}
+  const each=m.type==='duo'||(m.type==='team'&&!inA);
+  return `<div class="cmpx"><div class="cmpt">逐洞比對：${T(L)} <b class="vs">vs.</b> ${T(R)}</div>
+  <div class="cmpn">${isMe?'從你的角度':`從「${esc(nmy(who))}」的角度`}，＋ 是${isMe?'你':esc(nmy(who))}${L.length>1&&!isMe?'這邊':''}贏${each?'；金額是每人的':''}。${S.carry?'平手會累積，下一洞分數照倍數算。':''}</div>
+  ${last<0?'<div class="mute">還沒有記完的洞，記完一洞就會出現。</div>':`<div class="cmpw"><div class="cmpg"><span class="h">洞</span><span class="h cs">桿數</span><span class="h">本洞分</span><span class="h">累計分</span><span class="h">累計金額</span>${body}</div></div>${dots?'<div class="cmpn" style="margin-top:8px">• = 這洞被讓桿</div>':''}`}</div>`}
 // 記分頁即時輸贏：「我是」（讓桿紀錄頁設定的名字）在這組裡就寫「你贏／你輸」，不在就寫贏的人是誰
 function liveTxt(l){if(!l.net)return '<span class="num mute">平手</span>';
   const me=CL.me?S.players.find(p=>p.name===CL.me)?.id:null,n=Math.abs(l.net),u=l.u||'分',f=v=>Math.abs(Math.round(v)).toLocaleString();
@@ -1398,6 +1427,7 @@ app.addEventListener('click',e=>{
       if(h<17)S.hole=h+1;else{const f=S.holes.findIndex((_,i)=>S.players.some(p=>sc(p.id,i)==null));if(f<0)S.tab='result';else{S.hole=f;CL.cmsg=`第 ${f+1} 洞還沒記完`}}
       window.scrollTo(0,0);if(show)setTimeout(()=>celebrate(list),40)}}
   else if(a==='goto')S.hole=+el.dataset.h;
+  else if(a==='cmp')CL.cmp=CL.cmp===id?null:id;
   else if(a==='clrhole'){const h=S.hole;if(CL.clr!==h)CL.clr=h;
     else{CL.clr=null;S.players.forEach(p=>{const arr=S.scores[p.id];if(arr)arr[h]=null});if(S.cel)delete S.cel[h]}}
   else if(a==='inc'||a==='dec'){
